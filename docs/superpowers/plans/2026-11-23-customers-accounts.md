@@ -1,7 +1,5 @@
 # Müşteri ve Hesap — Uygulama Planı
 
-> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (Native). Her görev TDD.
-
 **Goal:** Müşteri ve hesap endpoint'lerini PostgreSQL üzerinde çalışır hale getirmek.
 
 **Architecture:** Controller → `CustomerService`/`AccountService` (Application) → `ICustomerRepository`/`IAccountRepository` (Application arayüzü, Infrastructure kodu). Domain hiçbir katmana bağımlı değildir.
