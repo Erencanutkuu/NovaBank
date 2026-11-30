@@ -144,6 +144,53 @@ public sealed class TransactionTests(DatabaseApiFixture api) : IClassFixture<Dat
     }
 
     [Theory]
+    [InlineData("10.0000000000000000000000000001")] // decimal'a sığmaz, sessizce 10'a yuvarlanırdı.
+    [InlineData("0.00000000000000000000000000001")]
+    [InlineData("1e3")]
+    [InlineData("1.5E2")]
+    public async Task Transactions_WithAmountThatCannotBeReadExactly_Return400(string amount)
+    {
+        var id = await OpenAccountAsync("100");
+
+        foreach (var response in new[] { await DepositAsync(id, amount), await WithdrawAsync(id, amount) })
+        {
+            await response.AssertProblemAsync(400, "7000");
+            Assert.Equal(["Geçersiz değer."], (await response.ReadJsonAsync()).GetProperty("errors")
+                .GetProperty("amount").EnumerateArray().Select(x => x.GetString()!));
+        }
+
+        Assert.Equal(100m, await GetBalanceAsync(id));
+        Assert.Equal(1, (await ListAsync(id)).GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Deposit_UpToMaxBalance_Succeeds()
+    {
+        var id = await OpenAccountAsync();
+        await SetBalanceAsync(id, 999_998_999_999.99m);
+
+        var response = await DepositAsync(id, "1000000");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(999_999_999_999.99m, (await response.ReadDataAsync()).GetProperty("balanceAfter").GetDecimal());
+        Assert.Equal(999_999_999_999.99m, await GetBalanceAsync(id));
+    }
+
+    [Fact]
+    public async Task Deposit_PastMaxBalance_Returns409AndKeepsBalance()
+    {
+        var id = await OpenAccountAsync();
+        await SetBalanceAsync(id, 999_999_999_999.99m);
+
+        var response = await DepositAsync(id, "0.01");
+
+        await response.AssertProblemAsync(409, "7559");
+        Assert.Equal("Hesap bakiyesi üst sınırı aşılır.", (await response.ReadJsonAsync()).GetProperty("title").GetString());
+        Assert.Equal(999_999_999_999.99m, await GetBalanceAsync(id));
+        Assert.Equal(0, (await ListAsync(id)).GetProperty("totalCount").GetInt32());
+    }
+
+    [Theory]
     [InlineData("0.01")]
     [InlineData("1000000")]
     [InlineData("10.500")] // Sondaki sıfırlar ondalık sayılmaz.
@@ -350,4 +397,22 @@ public sealed class TransactionTests(DatabaseApiFixture api) : IClassFixture<Dat
             Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
         });
     }
+
+    [Fact]
+    public async Task Database_RejectsBalanceAboveMax()
+    {
+        var id = await OpenAccountAsync();
+
+        await api.ExecuteAsync(async context =>
+        {
+            var exception = await Assert.ThrowsAsync<PostgresException>(() =>
+                context.Database.ExecuteSqlRawAsync("UPDATE accounts SET balance = 1000000000000.00 WHERE id = {0}", id));
+            Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
+        });
+    }
+
+    // Sınıra gelmek için milyonlarca yatırım yapmak yerine bakiyeyi doğrudan veritabanında ayarlar.
+    private Task SetBalanceAsync(Guid id, decimal balance) =>
+        api.ExecuteAsync(context =>
+            context.Database.ExecuteSqlRawAsync("UPDATE accounts SET balance = {0} WHERE id = {1}", balance, id));
 }

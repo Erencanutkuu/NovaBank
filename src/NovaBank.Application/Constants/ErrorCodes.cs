@@ -10,5 +10,6 @@ public static class ErrorCodes
     public const string AccountClosed = "7556";
     public const string AccountNotFound = "7557";
     public const string AccountHasBalance = "7558";
+    public const string MaxBalanceExceeded = "7559";
     public const string UnexpectedError = "9000";
 }

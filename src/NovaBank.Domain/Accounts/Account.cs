@@ -5,6 +5,9 @@ public sealed class Account
     public const decimal MaxTransactionAmount = 1_000_000m;
     public const int AmountScale = 2; // Kuruş: en çok 2 ondalık.
 
+    // Veritabanı (numeric(18,2)) taşmasın ve ekrandaki sayılar kuruşu kaybetmesin diye üst sınır.
+    public const decimal MaxBalance = 999_999_999_999.99m;
+
     public Guid Id { get; private set; }
     public Guid CustomerId { get; private set; }
     public Iban Iban { get; private set; } = null!;
@@ -48,9 +51,15 @@ public sealed class Account
     public static bool IsValidTransactionAmount(decimal amount) =>
         amount is > 0m and <= MaxTransactionAmount && decimal.Round(amount, AmountScale) == amount;
 
-    public AccountTransaction Deposit(decimal amount, DateTimeOffset now)
+    // Bakiye üst sınırı aşılacaksa hiçbir şeyi değiştirmeden null döner.
+    public AccountTransaction? Deposit(decimal amount, DateTimeOffset now)
     {
         EnsureCanMove(amount);
+
+        if (amount > MaxBalance - Balance)
+        {
+            return null;
+        }
 
         Balance += amount;
         return AccountTransaction.Create(this, AccountTransactionType.Deposit, amount, now);

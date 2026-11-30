@@ -197,6 +197,16 @@ public sealed class AppFixture : IAsyncLifetime
         return id;
     }
 
+    // Sınıra gelmek için milyonlarca yatırım yapmak yerine bakiyeyi doğrudan veritabanında ayarlar.
+    public async Task SetBalanceAsync(Guid accountId, decimal balance)
+    {
+        var options = new DbContextOptionsBuilder<NovaBankDbContext>()
+            .UseNpgsql(_postgres.GetConnectionString()).Options;
+        await using var context = new NovaBankDbContext(options);
+        await context.Database.ExecuteSqlRawAsync(
+            "UPDATE accounts SET balance = {0} WHERE id = {1}", balance, accountId);
+    }
+
     public Task DepositAsync(Guid accountId, decimal amount) =>
         PostAsync($"/api/accounts/{accountId}/deposit", new { amount });
 

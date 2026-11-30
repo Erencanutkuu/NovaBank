@@ -12,11 +12,19 @@ public sealed class TransactionService(
 {
     public Task<TransactionDto> DepositAsync(
         Guid accountId, MoveMoneyRequest request, CancellationToken cancellationToken) =>
-        MoveAsync(accountId, (account, now) => account.Deposit(request.Amount, now), cancellationToken);
+        MoveAsync(
+            accountId,
+            (account, now) => account.Deposit(request.Amount, now),
+            AccountErrors.MaxBalanceExceeded,
+            cancellationToken);
 
     public Task<TransactionDto> WithdrawAsync(
         Guid accountId, MoveMoneyRequest request, CancellationToken cancellationToken) =>
-        MoveAsync(accountId, (account, now) => account.Withdraw(request.Amount, now), cancellationToken);
+        MoveAsync(
+            accountId,
+            (account, now) => account.Withdraw(request.Amount, now),
+            AccountErrors.InsufficientBalance,
+            cancellationToken);
 
     public async Task<PagedResult<TransactionDto>> ListAsync(
         Guid accountId, PageRequest request, CancellationToken cancellationToken)
@@ -37,6 +45,7 @@ public sealed class TransactionService(
     private async Task<TransactionDto> MoveAsync(
         Guid accountId,
         Func<Account, DateTimeOffset, AccountTransaction?> move,
+        Func<Exception> rejected, // Hesap işlemi reddederse (null dönerse) fırlatılacak hata.
         CancellationToken cancellationToken)
     {
         await using var work = await unitOfWork.BeginAsync(cancellationToken);
@@ -51,7 +60,7 @@ public sealed class TransactionService(
         }
 
         var transaction = move(account, timeProvider.GetUtcNowInMicroseconds())
-            ?? throw AccountErrors.InsufficientBalance();
+            ?? throw rejected();
 
         // Bakiye ve hareket birlikte yazılır.
         transactions.Add(transaction);

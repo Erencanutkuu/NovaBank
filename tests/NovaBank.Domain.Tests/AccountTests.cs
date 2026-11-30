@@ -53,6 +53,7 @@ public sealed class AccountTests
 
         var transaction = account.Deposit(50.25m, OpenedAt.AddDays(1));
 
+        Assert.NotNull(transaction);
         Assert.Equal(150.25m, account.Balance);
         Assert.NotEqual(Guid.Empty, transaction.Id);
         Assert.Equal(account.Id, transaction.AccountId);
@@ -119,6 +120,28 @@ public sealed class AccountTests
     }
 
     [Fact]
+    public void Deposit_UpToMaxBalance_Succeeds()
+    {
+        var account = AccountWithBalance(Account.MaxBalance - 1_000_000m);
+
+        var transaction = account.Deposit(1_000_000m, OpenedAt);
+
+        Assert.NotNull(transaction);
+        Assert.Equal(999_999_999_999.99m, account.Balance);
+        Assert.Equal(account.Balance, transaction.BalanceAfter);
+    }
+
+    [Fact]
+    public void Deposit_PastMaxBalance_ReturnsNullAndKeepsBalance()
+    {
+        var account = AccountWithBalance(Account.MaxBalance);
+
+        Assert.Null(account.Deposit(0.01m, OpenedAt));
+
+        Assert.Equal(Account.MaxBalance, account.Balance);
+    }
+
+    [Fact]
     public void Transactions_OnClosedAccount_Throw()
     {
         var account = Account.Open(Guid.NewGuid(), Currency.TRY, OpenedAt);
@@ -138,5 +161,13 @@ public sealed class AccountTests
 
         Assert.Equal(AccountStatus.Open, account.Status);
         Assert.Null(account.ClosedAt);
+    }
+
+    // Bakiyeyi sınıra getirmek için milyonlarca yatırım yapmak yerine doğrudan ayarlar.
+    private static Account AccountWithBalance(decimal balance)
+    {
+        var account = Account.Open(Guid.NewGuid(), Currency.TRY, OpenedAt);
+        typeof(Account).GetProperty(nameof(Account.Balance))!.SetValue(account, balance);
+        return account;
     }
 }

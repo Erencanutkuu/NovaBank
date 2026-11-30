@@ -136,6 +136,23 @@ public sealed class CustomerPageTests(AppFixture app) : PageTest(app)
     }
 
     [Fact]
+    public async Task Deposit_PastMaxBalance_ShowsServerMessageAndExactBalance()
+    {
+        var customerId = await App.CreateCustomerAsync();
+        var accountId = await App.OpenAccountAsync(customerId);
+        await App.SetBalanceAsync(accountId, 999_999_999_999.99m);
+        await Page.GotoAsync($"/customers/{customerId}");
+
+        // En büyük bakiyede bile kuruşlar doğru görünür.
+        await Expect(Balance).ToHaveTextAsync("999.999.999.999,99 TL");
+
+        await MoveAsync("Para yatır", "0,01");
+
+        await Expect(Dialog.GetByRole(AriaRole.Alert)).ToContainTextAsync("Hesap bakiyesi üst sınırı aşılır.");
+        await Expect(Balance).ToHaveTextAsync("999.999.999.999,99 TL");
+    }
+
+    [Fact]
     public async Task Withdraw_AllFillsWholeBalance()
     {
         await OpenPageAsync("USD", 1234.56m);

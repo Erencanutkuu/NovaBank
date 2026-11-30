@@ -14,4 +14,7 @@ public static class AccountErrors
 
     public static BusinessException InsufficientBalance() =>
         new(ErrorCodes.InsufficientBalance, "Bakiye yetersiz.");
+
+    public static BusinessException MaxBalanceExceeded() =>
+        new(ErrorCodes.MaxBalanceExceeded, "Hesap bakiyesi üst sınırı aşılır.");
 }

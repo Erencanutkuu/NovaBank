@@ -81,6 +81,8 @@ namespace NovaBank.Infrastructure.Persistence.Migrations
                     b.ToTable("accounts", null, t =>
                         {
                             t.HasCheckConstraint("ck_accounts_balance", "balance >= 0");
+
+                            t.HasCheckConstraint("ck_accounts_balance_max", "balance <= 999999999999.99");
                         });
                 });
 
