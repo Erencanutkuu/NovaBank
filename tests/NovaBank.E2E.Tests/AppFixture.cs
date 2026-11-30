@@ -207,8 +207,15 @@ public sealed class AppFixture : IAsyncLifetime
             "UPDATE accounts SET balance = {0} WHERE id = {1}", balance, accountId);
     }
 
-    public Task DepositAsync(Guid accountId, decimal amount) =>
-        PostAsync($"/api/accounts/{accountId}/deposit", new { amount });
+    public async Task DepositAsync(Guid accountId, decimal amount)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/accounts/{accountId}/deposit")
+        {
+            Content = JsonContent.Create(new { amount })
+        };
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        (await Api.SendAsync(request)).EnsureSuccessStatusCode();
+    }
 
     public async Task<decimal[]> GetAmountsAsync(Guid accountId)
     {

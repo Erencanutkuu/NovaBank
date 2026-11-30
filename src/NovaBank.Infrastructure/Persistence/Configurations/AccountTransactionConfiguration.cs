@@ -22,12 +22,19 @@ public sealed class AccountTransactionConfiguration : IEntityTypeConfiguration<A
         builder.Property(x => x.Amount).HasColumnName("amount").HasPrecision(18, 2);
         builder.Property(x => x.BalanceAfter).HasColumnName("balance_after").HasPrecision(18, 2);
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
+        builder.Property(x => x.TransferId).HasColumnName("transfer_id");
+        builder.Property(x => x.CounterpartyIban).HasColumnName("counterparty_iban").HasMaxLength(Iban.Length)
+            .HasConversion(iban => iban!.Value, value => Iban.Parse(value));
+        builder.Property(x => x.Description).HasColumnName("description").HasMaxLength(Account.MaxDescriptionLength);
 
         // Ekleme sırası; sıralama sunucu saatine bağlı kalmaz.
         builder.Property<long>(SequenceProperty).HasColumnName("sequence").UseIdentityAlwaysColumn();
 
         builder.HasIndex(nameof(AccountTransaction.AccountId), SequenceProperty)
             .IsUnique().HasDatabaseName("ix_account_transactions_account_id_sequence");
+
+        // Havalenin iki satırını bulmak için.
+        builder.HasIndex(x => x.TransferId).HasDatabaseName("ix_account_transactions_transfer_id");
 
         // Hareketi olan hesap silinemez.
         builder.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);

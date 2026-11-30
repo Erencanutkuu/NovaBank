@@ -40,6 +40,12 @@ public static class ValidationErrorResponse
             return "body";
         }
 
+        // HTTP başlığı adları (ör. "Idempotency-Key") olduğu gibi bırakılır.
+        if (field.Contains('-'))
+        {
+            return field;
+        }
+
         // System.Text.Json alan yolunu "$.id" biçiminde verir.
         var path = field.StartsWith("$.", StringComparison.Ordinal) ? field[2..] : field;
 

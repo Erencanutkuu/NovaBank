@@ -8,6 +8,8 @@ public sealed class Account
     // Veritabanı (numeric(18,2)) taşmasın ve ekrandaki sayılar kuruşu kaybetmesin diye üst sınır.
     public const decimal MaxBalance = 999_999_999_999.99m;
 
+    public const int MaxDescriptionLength = 140; // Havale açıklaması
+
     public Guid Id { get; private set; }
     public Guid CustomerId { get; private set; }
     public Iban Iban { get; private set; } = null!;
@@ -77,6 +79,60 @@ public sealed class Account
 
         Balance -= amount;
         return AccountTransaction.Create(this, AccountTransactionType.Withdrawal, amount, now);
+    }
+
+    // Bu hesaptan "to" hesabına havale. Bakiye yetmezse veya alıcı üst sınırı aşacaksa
+    // hiçbir şeyi değiştirmeden nedeni döner.
+    public TransferResult TransferTo(Account to, decimal amount, string? description, DateTimeOffset now)
+    {
+        EnsureCanMove(amount);
+        to.EnsureCanMove(amount);
+
+        if (to.Id == Id)
+        {
+            throw new InvalidOperationException("Aynı hesaba havale yapılamaz.");
+        }
+
+        if (to.Currency != Currency)
+        {
+            throw new InvalidOperationException("Farklı para birimindeki hesaba havale yapılamaz.");
+        }
+
+        description = NormalizeDescription(description);
+
+        if (amount > Balance)
+        {
+            return TransferResult.Rejected(TransferStatus.InsufficientBalance);
+        }
+
+        if (amount > MaxBalance - to.Balance)
+        {
+            return TransferResult.Rejected(TransferStatus.MaxBalanceExceeded);
+        }
+
+        Balance -= amount;
+        to.Balance += amount;
+
+        var transferId = Guid.NewGuid();
+        return new TransferResult(
+            TransferStatus.Succeeded,
+            AccountTransaction.Create(
+                this, AccountTransactionType.TransferOut, amount, now, transferId, to.Iban, description),
+            AccountTransaction.Create(
+                to, AccountTransactionType.TransferIn, amount, now, transferId, Iban, description));
+    }
+
+    // Boş açıklama hiç yazılmamış sayılır; baştaki/sondaki boşluklar atılır.
+    public static string? NormalizeDescription(string? description)
+    {
+        var trimmed = description?.Trim();
+
+        if (trimmed is { Length: > MaxDescriptionLength })
+        {
+            throw new ArgumentOutOfRangeException(nameof(description), "Açıklama çok uzun.");
+        }
+
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 
     // Servis ve validator bunları önceden kontrol eder; buraya takılmak programlama hatasıdır.

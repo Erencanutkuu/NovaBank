@@ -3,5 +3,7 @@ namespace NovaBank.Domain.Accounts;
 public enum AccountTransactionType
 {
     Deposit,
-    Withdrawal
+    Withdrawal,
+    TransferOut, // Giden havale
+    TransferIn // Gelen havale
 }

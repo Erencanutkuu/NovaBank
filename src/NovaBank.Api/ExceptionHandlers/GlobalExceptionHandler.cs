@@ -47,10 +47,12 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 
             statusCode = errorCode switch   // erorrcode bakar bi statuscode seçer
             {
-                ErrorCodes.UserNotFound or ErrorCodes.CustomerNotFound or ErrorCodes.AccountNotFound => StatusCodes.Status404NotFound,  // => 404  olayı bu olay gerçeklesirse sagındakini seç demek
+                ErrorCodes.UserNotFound or ErrorCodes.CustomerNotFound or ErrorCodes.AccountNotFound
+                    or ErrorCodes.RecipientNotFound => StatusCodes.Status404NotFound,  // => 404  olayı bu olay gerçeklesirse sagındakini seç demek
                 ErrorCodes.InsufficientBalance or ErrorCodes.AccountClosed or ErrorCodes.AccountHasBalance or ErrorCodes.EmailAlreadyExists
-                    or ErrorCodes.MaxBalanceExceeded =>
+                    or ErrorCodes.MaxBalanceExceeded or ErrorCodes.CurrencyMismatch =>
                     StatusCodes.Status409Conflict,
+                ErrorCodes.IdempotencyKeyReused => StatusCodes.Status422UnprocessableEntity,
                 _ => StatusCodes.Status400BadRequest
             };
 

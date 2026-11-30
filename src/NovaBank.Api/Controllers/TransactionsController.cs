@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using NovaBank.Api.Contracts.Responses;
+using NovaBank.Api.Http;
 using NovaBank.Application.Common;
 using NovaBank.Application.Transactions;
 
@@ -17,12 +18,17 @@ public sealed class TransactionsController(
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Deposit(
-        Guid accountId, MoveMoneyRequest request, CancellationToken cancellationToken)
+        Guid accountId,
+        [FromHeader(Name = IdempotencyKeyHeader.Name)] string? idempotencyKey,
+        MoveMoneyRequest request,
+        CancellationToken cancellationToken)
     {
+        var key = IdempotencyKeyHeader.Validate(idempotencyKey);
         await moveValidator.ValidateAndThrowAsync(request, cancellationToken);
 
-        return OkResponse(await transactions.DepositAsync(accountId, request, cancellationToken), "Para yatırıldı.");
+        return IdempotentOkResponse(await transactions.DepositAsync(accountId, key, request, cancellationToken), "Para yatırıldı.");
     }
 
     [HttpPost("withdraw")]
@@ -30,12 +36,17 @@ public sealed class TransactionsController(
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Withdraw(
-        Guid accountId, MoveMoneyRequest request, CancellationToken cancellationToken)
+        Guid accountId,
+        [FromHeader(Name = IdempotencyKeyHeader.Name)] string? idempotencyKey,
+        MoveMoneyRequest request,
+        CancellationToken cancellationToken)
     {
+        var key = IdempotencyKeyHeader.Validate(idempotencyKey);
         await moveValidator.ValidateAndThrowAsync(request, cancellationToken);
 
-        return OkResponse(await transactions.WithdrawAsync(accountId, request, cancellationToken), "Para çekildi.");
+        return IdempotentOkResponse(await transactions.WithdrawAsync(accountId, key, request, cancellationToken), "Para çekildi.");
     }
 
     [HttpGet("transactions")]

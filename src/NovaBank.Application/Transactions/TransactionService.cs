@@ -8,20 +8,25 @@ public sealed class TransactionService(
     IAccountRepository accounts,
     ITransactionRepository transactions,
     IUnitOfWork unitOfWork,
+    IdempotencyGuard idempotency,
     TimeProvider timeProvider)
 {
-    public Task<TransactionDto> DepositAsync(
-        Guid accountId, MoveMoneyRequest request, CancellationToken cancellationToken) =>
+    public Task<IdempotentResult<TransactionDto>> DepositAsync(
+        Guid accountId, string idempotencyKey, MoveMoneyRequest request, CancellationToken cancellationToken) =>
         MoveAsync(
             accountId,
+            idempotencyKey,
+            IdempotencyGuard.Hash("deposit", accountId, IdempotencyGuard.FormatAmount(request.Amount)),
             (account, now) => account.Deposit(request.Amount, now),
             AccountErrors.MaxBalanceExceeded,
             cancellationToken);
 
-    public Task<TransactionDto> WithdrawAsync(
-        Guid accountId, MoveMoneyRequest request, CancellationToken cancellationToken) =>
+    public Task<IdempotentResult<TransactionDto>> WithdrawAsync(
+        Guid accountId, string idempotencyKey, MoveMoneyRequest request, CancellationToken cancellationToken) =>
         MoveAsync(
             accountId,
+            idempotencyKey,
+            IdempotencyGuard.Hash("withdraw", accountId, IdempotencyGuard.FormatAmount(request.Amount)),
             (account, now) => account.Withdraw(request.Amount, now),
             AccountErrors.InsufficientBalance,
             cancellationToken);
@@ -42,13 +47,21 @@ public sealed class TransactionService(
             items.Select(TransactionDto.From).ToList(), request.Page, request.PageSize, totalCount);
     }
 
-    private async Task<TransactionDto> MoveAsync(
+    private async Task<IdempotentResult<TransactionDto>> MoveAsync(
         Guid accountId,
+        string idempotencyKey,
+        string requestHash,
         Func<Account, DateTimeOffset, AccountTransaction?> move,
         Func<Exception> rejected, // Hesap işlemi reddederse (null dönerse) fırlatılacak hata.
         CancellationToken cancellationToken)
     {
         await using var work = await unitOfWork.BeginAsync(cancellationToken);
+
+        // Aynı istek daha önce yapıldıysa tekrar yapılmaz; kayıtlı cevap döner.
+        if (await idempotency.ClaimAsync<TransactionDto>(idempotencyKey, requestHash, cancellationToken) is { } replay)
+        {
+            return replay;
+        }
 
         // Satır kilitlenir: aynı hesaptaki diğer işlemler bu iş bitene kadar bekler ve güncel bakiyeyi görür.
         var account = await accounts.FindForUpdateAsync(accountId, cancellationToken)
@@ -62,10 +75,12 @@ public sealed class TransactionService(
         var transaction = move(account, timeProvider.GetUtcNowInMicroseconds())
             ?? throw rejected();
 
-        // Bakiye ve hareket birlikte yazılır.
+        // Bakiye, hareket ve idempotency cevabı birlikte yazılır.
         transactions.Add(transaction);
+        var result = TransactionDto.From(transaction);
+        await idempotency.CompleteAsync(idempotencyKey, result, cancellationToken);
         await work.CommitAsync(cancellationToken);
 
-        return TransactionDto.From(transaction);
+        return new IdempotentResult<TransactionDto>(result, Replayed: false);
     }
 }

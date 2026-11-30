@@ -27,10 +27,12 @@ public sealed class TransactionTests(DatabaseApiFixture api) : IClassFixture<Dat
     }
 
     private Task<HttpResponseMessage> DepositAsync(Guid id, string amount) =>
-        api.Client.PostJsonAsync($"/api/accounts/{id}/deposit", $$"""{"amount":{{amount}}}""");
+        api.Client.PostJsonAsync($"/api/accounts/{id}/deposit", $$"""{"amount":{{amount}}}""", NewKey());
 
     private Task<HttpResponseMessage> WithdrawAsync(Guid id, string amount) =>
-        api.Client.PostJsonAsync($"/api/accounts/{id}/withdraw", $$"""{"amount":{{amount}}}""");
+        api.Client.PostJsonAsync($"/api/accounts/{id}/withdraw", $$"""{"amount":{{amount}}}""", NewKey());
+
+    private static string NewKey() => Guid.NewGuid().ToString();
 
     private Task<HttpResponseMessage> CloseAsync(Guid id) =>
         api.Client.PostAsync($"/api/accounts/{id}/close", content: null);
@@ -139,8 +141,8 @@ public sealed class TransactionTests(DatabaseApiFixture api) : IClassFixture<Dat
     {
         var id = await OpenAccountAsync();
 
-        await (await api.Client.PostJsonAsync($"/api/accounts/{id}/deposit", json)).AssertProblemAsync(400, "7000");
-        await (await api.Client.PostJsonAsync($"/api/accounts/{id}/withdraw", json)).AssertProblemAsync(400, "7000");
+        await (await api.Client.PostJsonAsync($"/api/accounts/{id}/deposit", json, NewKey())).AssertProblemAsync(400, "7000");
+        await (await api.Client.PostJsonAsync($"/api/accounts/{id}/withdraw", json, NewKey())).AssertProblemAsync(400, "7000");
     }
 
     [Theory]

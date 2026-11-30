@@ -163,10 +163,184 @@ public sealed class AccountTests
         Assert.Null(account.ClosedAt);
     }
 
-    // Bakiyeyi sınıra getirmek için milyonlarca yatırım yapmak yerine doğrudan ayarlar.
-    private static Account AccountWithBalance(decimal balance)
+    [Fact]
+    public void TransferTo_MovesMoneyAndCreatesLinkedPair()
     {
-        var account = Account.Open(Guid.NewGuid(), Currency.TRY, OpenedAt);
+        var from = AccountWithBalance(100m);
+        var to = AccountWithBalance(0m);
+
+        var result = from.TransferTo(to, 30.50m, "Kira", OpenedAt);
+
+        Assert.Equal(TransferStatus.Succeeded, result.Status);
+        Assert.Equal(69.50m, from.Balance);
+        Assert.Equal(30.50m, to.Balance);
+
+        var outgoing = result.Outgoing!;
+        var incoming = result.Incoming!;
+        Assert.Equal(AccountTransactionType.TransferOut, outgoing.Type);
+        Assert.Equal(AccountTransactionType.TransferIn, incoming.Type);
+        Assert.NotNull(outgoing.TransferId);
+        Assert.NotEqual(Guid.Empty, outgoing.TransferId);
+        Assert.Equal(outgoing.TransferId, incoming.TransferId);
+        Assert.NotEqual(outgoing.Id, incoming.Id);
+        Assert.Equal(from.Id, outgoing.AccountId);
+        Assert.Equal(to.Id, incoming.AccountId);
+        Assert.Equal(to.Iban, outgoing.CounterpartyIban);
+        Assert.Equal(from.Iban, incoming.CounterpartyIban);
+        Assert.Equal(30.50m, outgoing.Amount);
+        Assert.Equal(30.50m, incoming.Amount);
+        Assert.Equal(69.50m, outgoing.BalanceAfter);
+        Assert.Equal(30.50m, incoming.BalanceAfter);
+        Assert.Equal("Kira", outgoing.Description);
+        Assert.Equal("Kira", incoming.Description);
+        Assert.Equal(OpenedAt, outgoing.CreatedAt);
+        Assert.Equal(OpenedAt, incoming.CreatedAt);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData(" Kira ", "Kira")]
+    public void TransferTo_NormalizesDescription(string? description, string? expected)
+    {
+        var result = AccountWithBalance(10m).TransferTo(AccountWithBalance(0m), 1m, description, OpenedAt);
+
+        Assert.Equal(expected, result.Outgoing!.Description);
+        Assert.Equal(expected, result.Incoming!.Description);
+    }
+
+    [Fact]
+    public void TransferTo_DescriptionAtLimit_Succeeds()
+    {
+        var description = new string('a', Account.MaxDescriptionLength);
+
+        var result = AccountWithBalance(10m).TransferTo(AccountWithBalance(0m), 1m, description, OpenedAt);
+
+        Assert.Equal(description, result.Outgoing!.Description);
+    }
+
+    [Fact]
+    public void TransferTo_ForNormalDeposits_LeavesTransferFieldsEmpty()
+    {
+        var deposit = AccountWithBalance(0m).Deposit(1m, OpenedAt)!;
+
+        Assert.Null(deposit.TransferId);
+        Assert.Null(deposit.CounterpartyIban);
+        Assert.Null(deposit.Description);
+    }
+
+    [Fact]
+    public void TransferTo_MoreThanBalance_ReturnsInsufficientAndChangesNothing()
+    {
+        var from = AccountWithBalance(100m);
+        var to = AccountWithBalance(5m);
+
+        var result = from.TransferTo(to, 100.01m, null, OpenedAt);
+
+        Assert.Equal(TransferStatus.InsufficientBalance, result.Status);
+        Assert.Null(result.Outgoing);
+        Assert.Null(result.Incoming);
+        Assert.Equal(100m, from.Balance);
+        Assert.Equal(5m, to.Balance);
+    }
+
+    [Fact]
+    public void TransferTo_WholeBalance_Succeeds()
+    {
+        var from = AccountWithBalance(100m);
+
+        var result = from.TransferTo(AccountWithBalance(0m), 100m, null, OpenedAt);
+
+        Assert.Equal(TransferStatus.Succeeded, result.Status);
+        Assert.Equal(0m, from.Balance);
+    }
+
+    [Fact]
+    public void TransferTo_PastReceiverMaxBalance_ReturnsMaxBalanceExceededAndChangesNothing()
+    {
+        var from = AccountWithBalance(100m);
+        var to = AccountWithBalance(Account.MaxBalance - 0.99m);
+
+        var result = from.TransferTo(to, 1m, null, OpenedAt);
+
+        Assert.Equal(TransferStatus.MaxBalanceExceeded, result.Status);
+        Assert.Null(result.Outgoing);
+        Assert.Equal(100m, from.Balance);
+        Assert.Equal(Account.MaxBalance - 0.99m, to.Balance);
+    }
+
+    [Fact]
+    public void TransferTo_UpToReceiverMaxBalance_Succeeds()
+    {
+        var to = AccountWithBalance(Account.MaxBalance - 1m);
+
+        var result = AccountWithBalance(100m).TransferTo(to, 1m, null, OpenedAt);
+
+        Assert.Equal(TransferStatus.Succeeded, result.Status);
+        Assert.Equal(Account.MaxBalance, to.Balance);
+    }
+
+    [Fact]
+    public void TransferTo_ClosedSenderOrReceiver_Throws()
+    {
+        var closed = AccountWithBalance(0m);
+        closed.Close(OpenedAt);
+        var open = AccountWithBalance(100m);
+
+        Assert.Throws<InvalidOperationException>(() => open.TransferTo(closed, 1m, null, OpenedAt));
+        Assert.Throws<InvalidOperationException>(() => closed.TransferTo(open, 1m, null, OpenedAt));
+        Assert.Equal(100m, open.Balance);
+    }
+
+    [Fact]
+    public void TransferTo_SameAccount_Throws()
+    {
+        var account = AccountWithBalance(100m);
+
+        Assert.Throws<InvalidOperationException>(() => account.TransferTo(account, 1m, null, OpenedAt));
+        Assert.Equal(100m, account.Balance);
+    }
+
+    [Fact]
+    public void TransferTo_DifferentCurrency_Throws()
+    {
+        var from = AccountWithBalance(100m);
+        var to = AccountWithBalance(0m, Currency.USD);
+
+        Assert.Throws<InvalidOperationException>(() => from.TransferTo(to, 1m, null, OpenedAt));
+        Assert.Equal(100m, from.Balance);
+        Assert.Equal(0m, to.Balance);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("0.001")]
+    [InlineData("1000000.01")]
+    public void TransferTo_InvalidAmount_Throws(string amount)
+    {
+        var from = AccountWithBalance(2_000_000m);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => from.TransferTo(
+            AccountWithBalance(0m), decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), null, OpenedAt));
+        Assert.Equal(2_000_000m, from.Balance);
+    }
+
+    [Fact]
+    public void TransferTo_DescriptionTooLong_Throws()
+    {
+        var from = AccountWithBalance(100m);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => from.TransferTo(
+            AccountWithBalance(0m), 1m, new string('a', Account.MaxDescriptionLength + 1), OpenedAt));
+        Assert.Equal(100m, from.Balance);
+    }
+
+    // Bakiyeyi sınıra getirmek için milyonlarca yatırım yapmak yerine doğrudan ayarlar.
+    private static Account AccountWithBalance(decimal balance, Currency currency = Currency.TRY)
+    {
+        var account = Account.Open(Guid.NewGuid(), currency, OpenedAt);
         typeof(Account).GetProperty(nameof(Account.Balance))!.SetValue(account, balance);
         return account;
     }
