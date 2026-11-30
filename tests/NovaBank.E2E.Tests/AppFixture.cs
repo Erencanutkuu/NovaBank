@@ -217,6 +217,18 @@ public sealed class AppFixture : IAsyncLifetime
         (await Api.SendAsync(request)).EnsureSuccessStatusCode();
     }
 
+    public async Task<string> GetIbanAsync(Guid accountId)
+    {
+        var json = await Api.GetFromJsonAsync<JsonElement>($"/api/accounts/{accountId}");
+        return json.GetProperty("data").GetProperty("iban").GetString()!;
+    }
+
+    public async Task<decimal> GetBalanceAsync(Guid accountId)
+    {
+        var json = await Api.GetFromJsonAsync<JsonElement>($"/api/accounts/{accountId}");
+        return json.GetProperty("data").GetProperty("balance").GetDecimal();
+    }
+
     public async Task<decimal[]> GetAmountsAsync(Guid accountId)
     {
         var json = await Api.GetFromJsonAsync<JsonElement>($"/api/accounts/{accountId}/transactions?pageSize=100");

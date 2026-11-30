@@ -20,11 +20,17 @@ export const openAccount = (customerId: string, currency: Currency) =>
 
 export const closeAccount = (id: string) => request<Account>(`/accounts/${id}/close`, { method: 'POST' })
 
-export const deposit = (id: string, amount: number) =>
-  request<Transaction>(`/accounts/${id}/deposit`, { method: 'POST', body: { amount } })
+export const deposit = (id: string, amount: number, idempotencyKey: string) =>
+  request<Transaction>(`/accounts/${id}/deposit`, { method: 'POST', body: { amount }, idempotencyKey })
 
-export const withdraw = (id: string, amount: number) =>
-  request<Transaction>(`/accounts/${id}/withdraw`, { method: 'POST', body: { amount } })
+export const withdraw = (id: string, amount: number, idempotencyKey: string) =>
+  request<Transaction>(`/accounts/${id}/withdraw`, { method: 'POST', body: { amount }, idempotencyKey })
+
+export const transfer = (
+  id: string,
+  body: { toIban: string; amount: number; description: string | null },
+  idempotencyKey: string,
+) => request<Transaction>(`/accounts/${id}/transfers`, { method: 'POST', body, idempotencyKey })
 
 export const listTransactions = (accountId: string, page: number, signal?: AbortSignal) =>
   request<Paged<Transaction>>(

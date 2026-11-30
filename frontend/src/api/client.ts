@@ -22,10 +22,15 @@ interface RequestOptions {
   method?: 'GET' | 'POST'
   body?: unknown
   signal?: AbortSignal
+  // Para hareketlerinde zorunlu. Aynı anahtarla tekrar gönderilen istek sunucuda ikinci kez işlenmez.
+  idempotencyKey?: string
 }
 
 // Başarılı cevabın "data" alanını döner; diğer her durumda ApiError fırlatır. İsteği asla kendiliğinden tekrarlamaz.
-export async function request<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  { method = 'GET', body, signal, idempotencyKey }: RequestOptions = {},
+): Promise<T> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS)
 
   let response: Response
@@ -33,7 +38,10 @@ export async function request<T>(path: string, { method = 'GET', body, signal }:
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: {
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(idempotencyKey === undefined ? {} : { 'Idempotency-Key': idempotencyKey }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })

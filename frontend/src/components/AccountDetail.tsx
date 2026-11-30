@@ -10,6 +10,7 @@ import { MoneyDialog } from './MoneyDialog.tsx'
 import { Pager } from './Pager.tsx'
 import { useToast } from './Toast.tsx'
 import { TransactionList } from './TransactionList.tsx'
+import { TransferDialog } from './TransferDialog.tsx'
 
 interface Props {
   account: Account
@@ -17,7 +18,7 @@ interface Props {
 }
 
 export function AccountDetail({ account, onChanged }: Props) {
-  const [dialog, setDialog] = useState<'deposit' | 'withdraw' | 'close' | null>(null)
+  const [dialog, setDialog] = useState<'deposit' | 'withdraw' | 'transfer' | 'close' | null>(null)
   const [page, setPage] = useState(1)
   const showToast = useToast()
   const transactions = useQuery(`transactions:${account.id}:${page}`, (signal) =>
@@ -78,6 +79,15 @@ export function AccountDetail({ account, onChanged }: Props) {
             <Icon name="up" />
             Para çek
           </button>
+          <button
+            type="button"
+            className="button button-outline"
+            disabled={closed || account.balance === 0}
+            onClick={() => setDialog('transfer')}
+          >
+            <Icon name="transfer" />
+            Havale
+          </button>
           <button type="button" className="button button-quiet" disabled={closed} onClick={() => setDialog('close')}>
             <Icon name="lock" />
             Hesabı kapat
@@ -112,6 +122,14 @@ export function AccountDetail({ account, onChanged }: Props) {
           account={account}
           onClose={() => setDialog(null)}
           onDone={() => finish(dialog === 'deposit' ? 'Para yatırıldı.' : 'Para çekildi.')}
+          onFailed={refresh}
+        />
+      )}
+      {dialog === 'transfer' && (
+        <TransferDialog
+          account={account}
+          onClose={() => setDialog(null)}
+          onDone={() => finish('Havale yapıldı.')}
           onFailed={refresh}
         />
       )}

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { deposit, withdraw } from '../api/novabank.ts'
 import type { Account } from '../api/types.ts'
 import { formatAmount, formatMoney, MAX_AMOUNT, parseAmount } from '../format.ts'
+import { useIdempotencyKey } from '../hooks/useIdempotencyKey.ts'
 import { useSubmit } from '../hooks/useSubmit.ts'
 import { Dialog } from './Dialog.tsx'
 import { FormError, Uncertain } from './Feedback.tsx'
@@ -25,6 +26,7 @@ export function MoneyDialog({ kind, account, onClose, onDone, onFailed }: Props)
 
   const action = kind === 'deposit' ? 'Para yatır' : 'Para çek'
   const amount = parseAmount(text)
+  const idempotencyKey = useIdempotencyKey(amount)
   const serverFieldError = error?.fields.amount?.[0]
 
   function change(value: string) {
@@ -46,7 +48,7 @@ export function MoneyDialog({ kind, account, onClose, onDone, onFailed }: Props)
     }
 
     void submit(async () => {
-      await (kind === 'deposit' ? deposit : withdraw)(account.id, amount)
+      await (kind === 'deposit' ? deposit : withdraw)(account.id, amount, idempotencyKey)
       onDone()
     }, onFailed)
   }
@@ -54,7 +56,7 @@ export function MoneyDialog({ kind, account, onClose, onDone, onFailed }: Props)
   return (
     <Dialog title={action} busy={busy} onClose={onClose}>
       {error?.uncertain ? (
-        <Uncertain action="Hareketleri kontrol et" onClose={onClose} />
+        <Uncertain action="Hareketleri kontrol et" onClose={onClose} onRetry={send} />
       ) : (
         <form
           noValidate

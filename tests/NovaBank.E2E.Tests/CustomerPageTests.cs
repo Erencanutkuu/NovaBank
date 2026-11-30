@@ -218,6 +218,34 @@ public sealed class CustomerPageTests(AppFixture app) : PageTest(app)
         Assert.Equal([10m], await App.GetAmountsAsync(accountId));
     }
 
+    // Cevap kayboldu: "Tekrar dene" aynı Idempotency-Key ile gönderir, para iki kez yatmaz.
+    [Fact]
+    public async Task Deposit_WhenResponseIsLost_RetryDoesNotDuplicate()
+    {
+        var accountId = await OpenPageAsync();
+        var calls = 0;
+        await Page.RouteAsync("**/deposit", async route =>
+        {
+            if (++calls == 1)
+            {
+                await route.FetchAsync(); // Sunucu işler ama cevap tarayıcıya ulaşmaz.
+                await route.AbortAsync();
+                return;
+            }
+
+            await route.ContinueAsync();
+        });
+
+        await MoveAsync("Para yatır", "10");
+        await Expect(Dialog.GetByRole(AriaRole.Alert)).ToContainTextAsync("Sonuç belirsiz");
+        await DialogButton("Tekrar dene").ClickAsync();
+
+        await Expect(Page.GetByRole(AriaRole.Status)).ToContainTextAsync("Para yatırıldı.");
+        await Expect(Balance).ToHaveTextAsync("10,00 TL");
+        await Expect(Rows).ToHaveCountAsync(1);
+        Assert.Equal([10m], await App.GetAmountsAsync(accountId));
+    }
+
     [Fact]
     public async Task Deposit_WhenServerFails_SaysUncertain()
     {
