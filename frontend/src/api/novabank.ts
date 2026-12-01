@@ -1,5 +1,5 @@
 import { request } from './client.ts'
-import type { Account, Currency, Customer, Paged, Transaction } from './types.ts'
+import type { Account, Currency, Customer, Me, Paged, Transaction } from './types.ts'
 
 export const CUSTOMERS_PAGE_SIZE = 20
 export const TRANSACTIONS_PAGE_SIZE = 10
@@ -37,3 +37,13 @@ export const listTransactions = (accountId: string, page: number, signal?: Abort
     `/accounts/${accountId}/transactions?page=${page}&pageSize=${TRANSACTIONS_PAGE_SIZE}`,
     { signal },
   )
+
+export const getMe = (signal?: AbortSignal) => request<Me>('/auth/me', { signal })
+
+export const login = (body: { email: string; password: string }) =>
+  request<Me>('/auth/login', { method: 'POST', body })
+
+export const register = (body: { firstName: string; lastName: string; email: string; password: string }) =>
+  request<Me>('/auth/register', { method: 'POST', body })
+
+export const logout = () => request<void>('/auth/logout', { method: 'POST' })

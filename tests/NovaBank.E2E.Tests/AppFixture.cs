@@ -26,6 +26,10 @@ public sealed class AppFixture : IAsyncLifetime
     private readonly List<Process> _processes = [];
     private IPlaywright? _playwright;
 
+    public const string StaffEmail = "staff@e2e.local";
+    public const string StaffPassword = "Staff-Password-2026";
+    public const string CustomerPassword = "Musteri-Sifresi-2026";
+
     public string BaseUrl { get; private set; } = null!;
     public IBrowser Browser { get; private set; } = null!;
     public HttpClient Api { get; private set; } = null!;
@@ -49,7 +53,11 @@ public sealed class AppFixture : IAsyncLifetime
                 // Production: ayar eksikse geliştirme veritabanına düşmek yerine başlamaz.
                 ["ASPNETCORE_ENVIRONMENT"] = "Production",
                 ["ASPNETCORE_URLS"] = apiUrl,
-                ["ConnectionStrings__NovaBank"] = _postgres.GetConnectionString()
+                ["ConnectionStrings__NovaBank"] = _postgres.GetConnectionString(),
+                ["Auth__BootstrapStaff__Email"] = StaffEmail,
+                ["Auth__BootstrapStaff__Password"] = StaffPassword,
+                ["Auth__RateLimit__PermitPerMinute"] = "100000", // Her test ayrı giriş yapar.
+                ["Auth__Cookie__AllowInsecureHttp"] = "true" // Testte HTTPS yok.
             });
 
         var frontend = Path.Combine(Root, "frontend");
@@ -62,8 +70,15 @@ public sealed class AppFixture : IAsyncLifetime
         Start("node", [vite, "preview", "--host", "127.0.0.1", "--port", $"{port}", "--strictPort"],
             frontend, new() { ["NOVABANK_API"] = apiUrl });
 
-        Api = new HttpClient { BaseAddress = new Uri(apiUrl) };
+        // Kurulum istekleri personel oturumuyla yapılır.
+        Api = new HttpClient(new HttpClientHandler { CookieContainer = new CookieContainer() })
+        {
+            BaseAddress = new Uri(apiUrl)
+        };
+        Api.DefaultRequestHeaders.Add("X-NovaBank-Csrf", "1");
         await WaitAsync($"{apiUrl}/health/ready");
+        (await Api.PostAsJsonAsync("/api/auth/login", new { email = StaffEmail, password = StaffPassword }))
+            .EnsureSuccessStatusCode();
         await WaitAsync(BaseUrl);
 
         // chromium (varsayılan), webkit (Safari) veya firefox. Tarayıcı kuruluysa install hemen döner.
@@ -215,6 +230,30 @@ public sealed class AppFixture : IAsyncLifetime
         };
         request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
         (await Api.SendAsync(request)).EnsureSuccessStatusCode();
+    }
+
+    // Tarayıcı oturumunu doğrudan API ile açar (her testte giriş ekranından geçmemek için).
+    public async Task SignInAsync(IBrowserContext context, string email, string password)
+    {
+        var response = await context.APIRequest.PostAsync($"{BaseUrl}/api/auth/login", new()
+        {
+            DataObject = new { email, password },
+            Headers = new Dictionary<string, string> { ["X-NovaBank-Csrf"] = "1" }
+        });
+        Assert.True(response.Ok, $"Giriş başarısız: {response.Status}");
+    }
+
+    // Tarayıcı oturumunda yeni bir müşteri kayıt olur.
+    public async Task<Guid> RegisterAsync(IBrowserContext context, string firstName = "Ayşe", string lastName = "Yılmaz")
+    {
+        var response = await context.APIRequest.PostAsync($"{BaseUrl}/api/auth/register", new()
+        {
+            DataObject = new { firstName, lastName, email = $"{Guid.NewGuid():N}@example.com", password = CustomerPassword },
+            Headers = new Dictionary<string, string> { ["X-NovaBank-Csrf"] = "1" }
+        });
+        Assert.True(response.Ok, $"Kayıt başarısız: {response.Status}");
+        var json = await response.JsonAsync();
+        return json!.Value.GetProperty("data").GetProperty("customerId").GetGuid();
     }
 
     public async Task<string> GetIbanAsync(Guid accountId)

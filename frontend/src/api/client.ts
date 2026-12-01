@@ -1,4 +1,7 @@
 const TIMEOUT_MS = 15_000
+
+// Oturum düştüğünde (giriş dışındaki bir istek 401 aldığında) yayınlanır; AuthProvider dinler.
+export const UNAUTHORIZED_EVENT = 'novabank:unauthorized'
 const UNREACHABLE = 'Sunucuya ulaşılamıyor. API çalışıyor mu, kontrol et.'
 
 export class ApiError extends Error {
@@ -40,12 +43,15 @@ export async function request<T>(
       method,
       headers: {
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        // Sunucu, veri değiştiren isteklerde bu başlığı ister (CSRF koruması).
+        ...(method === 'GET' ? {} : { 'X-NovaBank-Csrf': '1' }),
         ...(idempotencyKey === undefined ? {} : { 'Idempotency-Key': idempotencyKey }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
-    json = await response.json()
+    // 204 gibi gövdesiz cevaplar.
+    json = response.status === 204 ? { data: undefined } : await response.json()
   } catch (error) {
     if (signal?.aborted) throw error
     throw new ApiError(UNREACHABLE, 0, null)
@@ -53,6 +59,10 @@ export async function request<T>(
 
   if (response.ok && isObject(json) && 'data' in json) {
     return json.data as T
+  }
+
+  if (response.status === 401 && !path.startsWith('/auth/')) {
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
   }
 
   if (!response.ok && isObject(json) && typeof json.errorCode === 'string') {

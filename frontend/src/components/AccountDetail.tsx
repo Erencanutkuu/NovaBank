@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { listTransactions, TRANSACTIONS_PAGE_SIZE } from '../api/novabank.ts'
 import type { Account } from '../api/types.ts'
+import { useIsStaff } from '../auth/AuthProvider.tsx'
 import { formatDate, formatIban, formatMoney } from '../format.ts'
 import { useQuery } from '../hooks/useQuery.ts'
 import { CloseAccountDialog } from './CloseAccountDialog.tsx'
@@ -26,6 +27,7 @@ export function AccountDetail({ account, onChanged }: Props) {
   )
 
   const closed = account.status === 'Closed'
+  const staff = useIsStaff() // Para yatırma yalnız personelde.
 
   function refresh() {
     setPage(1)
@@ -71,10 +73,12 @@ export function AccountDetail({ account, onChanged }: Props) {
           </p>
         </div>
         <div className="detail-actions">
-          <button type="button" className="button button-primary" disabled={closed} onClick={() => setDialog('deposit')}>
-            <Icon name="down" />
-            Para yatır
-          </button>
+          {staff && (
+            <button type="button" className="button button-primary" disabled={closed} onClick={() => setDialog('deposit')}>
+              <Icon name="down" />
+              Para yatır
+            </button>
+          )}
           <button type="button" className="button button-outline" disabled={closed} onClick={() => setDialog('withdraw')}>
             <Icon name="up" />
             Para çek
@@ -100,7 +104,7 @@ export function AccountDetail({ account, onChanged }: Props) {
       {!transactions.data && !transactions.error && <SkeletonRows count={4} />}
       {transactions.data?.totalCount === 0 && (
         <Empty title="Henüz hareket yok">
-          <p>{closed ? 'Bu hesap hareket görmeden kapatılmış.' : 'Para yatırınca burada görünecek.'}</p>
+          <p>{closed ? 'Bu hesap hareket görmeden kapatılmış.' : staff ? 'Para yatırınca burada görünecek.' : 'Hesaba para gelince burada görünecek.'}</p>
         </Empty>
       )}
       {transactions.data && transactions.data.items.length > 0 && (

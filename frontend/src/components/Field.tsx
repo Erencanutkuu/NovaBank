@@ -6,10 +6,11 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
   hint?: ReactNode
   suffix?: string
   inputRef?: Ref<HTMLInputElement>
+  action?: ReactNode // Kutunun sağında bir düğme (ör. şifreyi göster).
 }
 
 // Etiket, hata ve ipucu ekran okuyucu için de alana bağlıdır.
-export function Field({ label, error, hint, suffix, inputRef, className, ...input }: Props) {
+export function Field({ label, error, hint, suffix, inputRef, action, className, ...input }: Props) {
   const id = useId()
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')
 
@@ -29,6 +30,7 @@ export function Field({ label, error, hint, suffix, inputRef, className, ...inpu
             {suffix}
           </span>
         )}
+        {action}
       </div>
       {hint && (
         <p id={`${id}-hint`} className="field-hint">
