@@ -6,7 +6,7 @@
 
 **Tech Stack:** React 19, react-router 7 (8, Node 22.22 ister), Vite 8, TypeScript 5.9; xUnit 2.9.3, Microsoft.Playwright 1.65, Testcontainers 4.17.
 
-**Spec:** `docs/superpowers/specs/2026-11-25-react-frontend-design.md`
+**Spec:** `docs/design/specs/2026-11-25-react-frontend-design.md`
 
 ## Global Constraints
 

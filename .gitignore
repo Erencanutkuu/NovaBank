@@ -6,8 +6,8 @@
 *.suo
 .DS_Store
 
-# Claude için yerel proje rehberi
-CLAUDE_PROJECT_HANDOFF.md
+# Yerel proje rehberi (repoya dahil değildir)
+PROJECT_HANDOFF.md
 
 node_modules/
 frontend/dist/
