@@ -6,6 +6,11 @@ public static class ErrorCodes
     public const string UserNotFound = "7231";
     public const string CustomerNotFound = "7232";
     public const string EmailAlreadyExists = "7233";
+    public const string InvalidCredentials = "7234";
+    public const string TooManyRequests = "7235";
+    public const string Unauthenticated = "7236";
+    public const string Forbidden = "7237";
+    public const string CsrfFailed = "7238";
     public const string InsufficientBalance = "7555";
     public const string AccountClosed = "7556";
     public const string AccountNotFound = "7557";

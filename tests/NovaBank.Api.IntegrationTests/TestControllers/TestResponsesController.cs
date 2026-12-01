@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NovaBank.Api.Controllers;
 using NovaBank.Application.Constants;
@@ -6,6 +7,8 @@ using NovaBank.Application.Exceptions;
 namespace NovaBank.Api.IntegrationTests.TestControllers;
 
 // Yalnızca testlerde var; production API'de bu adresler bulunmaz.
+// Ortak davranış (cevap, doğrulama, hata) testleri için; oturum gerektirmez.
+[AllowAnonymous]
 [Route("test")]
 public sealed class TestResponsesController : ApiControllerBase
 {

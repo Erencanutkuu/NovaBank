@@ -20,14 +20,15 @@ public static class HealthCheckExtensions
     {
         // Liveness: API ayakta mı? Hiçbir kontrol çalışmaz, veritabanı kapalıyken de Healthy döner.
         var liveness = new HealthCheckOptions { Predicate = _ => false };
-        app.MapHealthChecks("/health", liveness);
-        app.MapHealthChecks("/health/live", liveness);
+        // Sağlık adresleri oturum istemez (izleme araçları kullanır).
+        app.MapHealthChecks("/health", liveness).AllowAnonymous();
+        app.MapHealthChecks("/health/live", liveness).AllowAnonymous();
 
         // Readiness: istek karşılamaya hazır mı? PostgreSQL'e erişilemezse 503 döner.
         app.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
             Predicate = check => check.Tags.Contains(ReadyTag)
-        });
+        }).AllowAnonymous();
 
         return app;
     }

@@ -53,6 +53,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                     or ErrorCodes.MaxBalanceExceeded or ErrorCodes.CurrencyMismatch =>
                     StatusCodes.Status409Conflict,
                 ErrorCodes.IdempotencyKeyReused => StatusCodes.Status422UnprocessableEntity,
+                ErrorCodes.InvalidCredentials or ErrorCodes.Unauthenticated => StatusCodes.Status401Unauthorized,
                 _ => StatusCodes.Status400BadRequest
             };
 
