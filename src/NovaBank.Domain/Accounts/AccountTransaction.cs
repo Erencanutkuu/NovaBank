@@ -10,16 +10,33 @@ public sealed class AccountTransaction
     public decimal BalanceAfter { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
+    // Yalnızca havalede dolu: iki tarafın satırını bağlar.
+    public Guid? TransferId { get; private set; }
+
+    // Yalnızca havalede dolu: giden satırda alıcının, gelen satırda gönderenin IBAN'ı.
+    public Iban? CounterpartyIban { get; private set; }
+
+    public string? Description { get; private set; }
+
     private AccountTransaction() { } // EF Core ve Create metodu kullanır.
 
     internal static AccountTransaction Create(
-        Account account, AccountTransactionType type, decimal amount, DateTimeOffset now) => new()
+        Account account,
+        AccountTransactionType type,
+        decimal amount,
+        DateTimeOffset now,
+        Guid? transferId = null,
+        Iban? counterpartyIban = null,
+        string? description = null) => new()
     {
         Id = Guid.NewGuid(),
         AccountId = account.Id,
         Type = type,
         Amount = amount,
         BalanceAfter = account.Balance,
-        CreatedAt = now
+        CreatedAt = now,
+        TransferId = transferId,
+        CounterpartyIban = counterpartyIban,
+        Description = description
     };
 }

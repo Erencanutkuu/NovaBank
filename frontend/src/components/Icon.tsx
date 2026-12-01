@@ -9,6 +9,7 @@ const PATHS = {
   right: 'M9 5l7 7-7 7',
   warning: 'M12 3.500L22 20.500H2zM12 10v5M12 17.600v.300',
   check: 'M4.500 12.500l5 5 10-11',
+  transfer: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
 } as const
 
 export function Icon({ name }: { name: keyof typeof PATHS }) {

@@ -8,6 +8,9 @@ public interface IAccountRepository
 
     Task<Account?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    // Kilitlemeden okur; havalede alıcının Id'sini bulmak için.
+    Task<Account?> FindByIbanAsync(Iban iban, CancellationToken cancellationToken);
+
     // Açılış sırasıyla döner.
     Task<IReadOnlyList<Account>> ListByCustomerAsync(Guid customerId, CancellationToken cancellationToken);
 

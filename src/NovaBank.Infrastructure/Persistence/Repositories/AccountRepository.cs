@@ -15,6 +15,9 @@ public sealed class AccountRepository(NovaBankDbContext context) : IAccountRepos
     public Task<Account?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Accounts.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
+    public Task<Account?> FindByIbanAsync(Iban iban, CancellationToken cancellationToken) =>
+        context.Accounts.AsNoTracking().FirstOrDefaultAsync(x => x.Iban == iban, cancellationToken);
+
     public async Task<IReadOnlyList<Account>> ListByCustomerAsync(
         Guid customerId, CancellationToken cancellationToken) =>
         await context.Accounts

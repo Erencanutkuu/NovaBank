@@ -25,21 +25,33 @@ export function FormError({ children }: { children: ReactNode }) {
   )
 }
 
-// İsteğin sonucu bilinmiyor; aynı pencereden tekrar gönderilmesine izin verilmez.
-export function Uncertain({ action, onClose }: { action: string; onClose: () => void }) {
+// İsteğin sonucu bilinmiyor.
+// onRetry verilirse istek idempotent'tir: "Tekrar dene" aynı Idempotency-Key ile gönderir ve
+// işlem sunucuda yapıldıysa ikinci kez yapılmaz. Verilmezse aynı pencereden tekrar gönderilemez.
+export function Uncertain({ action, onClose, onRetry }: { action: string; onClose: () => void; onRetry?: () => void }) {
   return (
     <>
       <div className="notice notice-warning" role="alert">
         <Icon name="warning" />
         <p>
-          <strong>Sonuç belirsiz.</strong> Sunucudan cevap alınamadı; işlem yapılmış olabilir. Tekrar denemeden önce
-          kontrol et.
+          <strong>Sonuç belirsiz.</strong> Sunucudan cevap alınamadı; işlem yapılmış olabilir.{' '}
+          {onRetry ? 'Tekrar denersen işlem ikinci kez yapılmaz.' : 'Tekrar denemeden önce kontrol et.'}
         </p>
       </div>
       <div className="dialog-actions">
-        <button type="button" className="button button-primary" onClick={onClose} autoFocus>
+        <button
+          type="button"
+          className={`button ${onRetry ? 'button-quiet' : 'button-primary'}`}
+          onClick={onClose}
+          autoFocus={!onRetry}
+        >
           {action}
         </button>
+        {onRetry && (
+          <button type="button" className="button button-primary" onClick={onRetry} autoFocus>
+            Tekrar dene
+          </button>
+        )}
       </div>
     </>
   )

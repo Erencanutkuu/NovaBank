@@ -2,8 +2,10 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NovaBank.Application.Accounts;
+using NovaBank.Application.Common;
 using NovaBank.Application.Customers;
 using NovaBank.Application.Transactions;
+using NovaBank.Application.Transfers;
 
 namespace NovaBank.Application;
 
@@ -18,6 +20,8 @@ public static class DependencyInjection
         services.AddScoped<CustomerService>();
         services.AddScoped<AccountService>();
         services.AddScoped<TransactionService>();
+        services.AddScoped<IdempotencyGuard>();
+        services.AddScoped<TransferService>();
 
         return services;
     }

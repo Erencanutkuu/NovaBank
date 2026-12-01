@@ -24,10 +24,14 @@ export interface Account {
 export interface Transaction {
   id: string
   accountId: string
-  type: 'Deposit' | 'Withdrawal'
+  type: 'Deposit' | 'Withdrawal' | 'TransferOut' | 'TransferIn'
   amount: number
   balanceAfter: number
   createdAt: string
+  // Yalnızca havalede dolu.
+  transferId: string | null
+  counterpartyIban: string | null
+  description: string | null
 }
 
 export interface Paged<T> {

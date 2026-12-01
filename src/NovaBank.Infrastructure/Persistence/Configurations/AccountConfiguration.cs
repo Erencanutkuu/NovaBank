@@ -10,7 +10,11 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
     public void Configure(EntityTypeBuilder<Account> builder)
     {
         builder.ToTable("accounts", table =>
-            table.HasCheckConstraint("ck_accounts_balance", "balance >= 0"));
+        {
+            table.HasCheckConstraint("ck_accounts_balance", "balance >= 0");
+            // Account.MaxBalance ile aynı sınır: kod bir hata yapsa bile veritabanı bunu aşmaz.
+            table.HasCheckConstraint("ck_accounts_balance_max", "balance <= 999999999999.99");
+        });
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(x => x.CustomerId).HasColumnName("customer_id");

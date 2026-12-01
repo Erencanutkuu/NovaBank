@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using NovaBank.Api.Contracts.Responses;
+using NovaBank.Api.Http;
+using NovaBank.Application.Common;
 
 namespace NovaBank.Api.Controllers;
 
@@ -10,6 +12,17 @@ public abstract class ApiControllerBase : ControllerBase
     // 200 OK + { data, message?, traceId }
     protected OkObjectResult OkResponse<T>(T data, string? message = null) =>
         Ok(CreateResponse(data, message));
+
+    // Aynı Idempotency-Key ile gelen tekrarlarda cevap aynıdır; yalnızca Idempotent-Replayed başlığı eklenir.
+    protected OkObjectResult IdempotentOkResponse<T>(IdempotentResult<T> result, string? message = null)
+    {
+        if (result.Replayed)
+        {
+            Response.Headers[IdempotencyKeyHeader.ReplayedName] = "true";
+        }
+
+        return OkResponse(result.Value, message);
+    }
 
     // 201 Created + Location header + { data, message?, traceId }
     protected CreatedAtActionResult CreatedResponse<T>(

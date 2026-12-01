@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using NovaBank.Api.Contracts.Responses;
+using NovaBank.Api.Json;
 
 namespace NovaBank.Api.Extensions;
 
@@ -23,6 +24,8 @@ public static class ControllerExtensions
                 options.ModelBindingMessageProvider.SetNonPropertyAttemptedValueIsInvalidAccessor(
                     _ => InvalidValueMessage);
             })
+            .AddJsonOptions(options =>
+                options.JsonSerializerOptions.Converters.Add(new ExactDecimalJsonConverter()))
             .ConfigureApiBehaviorOptions(options =>
                 options.InvalidModelStateResponseFactory = CreateInvalidModelStateResponse);
 

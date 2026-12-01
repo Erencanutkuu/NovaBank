@@ -16,7 +16,7 @@ public sealed class AppCollection : ICollectionFixture<AppFixture>
     public const string Name = "app";
 }
 
-// Gerçek uygulamayı başlatır: geçici PostgreSQL + API süreci + derlenmiş frontend + Chromium.
+// Gerçek uygulamayı başlatır: geçici PostgreSQL + API süreci + derlenmiş frontend + tarayıcı.
 // Geliştirme veritabanına ve 5080/5173 portlarına dokunmaz.
 public sealed class AppFixture : IAsyncLifetime
 {
@@ -66,10 +66,11 @@ public sealed class AppFixture : IAsyncLifetime
         await WaitAsync($"{apiUrl}/health/ready");
         await WaitAsync(BaseUrl);
 
-        // Tarayıcı kuruluysa hemen döner.
-        Assert.Equal(0, Microsoft.Playwright.Program.Main(["install", "chromium"]));
+        // chromium (varsayılan), webkit (Safari) veya firefox. Tarayıcı kuruluysa install hemen döner.
+        var browser = Environment.GetEnvironmentVariable("NOVABANK_BROWSER") ?? "chromium";
+        Assert.Equal(0, Microsoft.Playwright.Program.Main(["install", browser]));
         _playwright = await Playwright.CreateAsync();
-        Browser = await _playwright.Chromium.LaunchAsync();
+        Browser = await _playwright[browser].LaunchAsync();
     }
 
     public async Task DisposeAsync()
@@ -196,8 +197,37 @@ public sealed class AppFixture : IAsyncLifetime
         return id;
     }
 
-    public Task DepositAsync(Guid accountId, decimal amount) =>
-        PostAsync($"/api/accounts/{accountId}/deposit", new { amount });
+    // Sınıra gelmek için milyonlarca yatırım yapmak yerine bakiyeyi doğrudan veritabanında ayarlar.
+    public async Task SetBalanceAsync(Guid accountId, decimal balance)
+    {
+        var options = new DbContextOptionsBuilder<NovaBankDbContext>()
+            .UseNpgsql(_postgres.GetConnectionString()).Options;
+        await using var context = new NovaBankDbContext(options);
+        await context.Database.ExecuteSqlRawAsync(
+            "UPDATE accounts SET balance = {0} WHERE id = {1}", balance, accountId);
+    }
+
+    public async Task DepositAsync(Guid accountId, decimal amount)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/accounts/{accountId}/deposit")
+        {
+            Content = JsonContent.Create(new { amount })
+        };
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        (await Api.SendAsync(request)).EnsureSuccessStatusCode();
+    }
+
+    public async Task<string> GetIbanAsync(Guid accountId)
+    {
+        var json = await Api.GetFromJsonAsync<JsonElement>($"/api/accounts/{accountId}");
+        return json.GetProperty("data").GetProperty("iban").GetString()!;
+    }
+
+    public async Task<decimal> GetBalanceAsync(Guid accountId)
+    {
+        var json = await Api.GetFromJsonAsync<JsonElement>($"/api/accounts/{accountId}");
+        return json.GetProperty("data").GetProperty("balance").GetDecimal();
+    }
 
     public async Task<decimal[]> GetAmountsAsync(Guid accountId)
     {
