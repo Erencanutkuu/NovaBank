@@ -6,7 +6,9 @@ using System.Text.Json;
 namespace NovaBank.Application.Common;
 
 // Para hareketlerinin aynı istekle ikinci kez yapılmasını önler.
-public sealed class IdempotencyGuard(IIdempotencyStore store, TimeProvider timeProvider)
+// Anahtarlar kullanıcıya özeldir: farklı kullanıcıların aynı anahtarı birbirini etkilemez
+// ve kimse başkasının anahtarıyla onun cevabını alamaz.
+public sealed class IdempotencyGuard(IIdempotencyStore store, ICurrentUser currentUser, TimeProvider timeProvider)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -22,6 +24,8 @@ public sealed class IdempotencyGuard(IIdempotencyStore store, TimeProvider timeP
     // Anahtar yeniyse null döner ve işlem yapılmalıdır. Aynı istek daha önce yapıldıysa kayıtlı cevabı döner.
     public async Task<IdempotentResult<T>?> ClaimAsync<T>(string key, string requestHash, CancellationToken cancellationToken)
     {
+        key = StorageKey(key);
+
         if (await store.TryClaimAsync(key, requestHash, timeProvider.GetUtcNow(), cancellationToken))
         {
             return null;
@@ -42,5 +46,7 @@ public sealed class IdempotencyGuard(IIdempotencyStore store, TimeProvider timeP
     }
 
     public Task CompleteAsync<T>(string key, T response, CancellationToken cancellationToken) =>
-        store.CompleteAsync(key, JsonSerializer.Serialize(response, JsonOptions), cancellationToken);
+        store.CompleteAsync(StorageKey(key), JsonSerializer.Serialize(response, JsonOptions), cancellationToken);
+
+    private string StorageKey(string key) => $"{currentUser.UserId:N}:{key}";
 }

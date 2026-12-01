@@ -34,6 +34,15 @@ export interface Transaction {
   description: string | null
 }
 
+export interface Me {
+  id: string
+  email: string
+  role: 'Customer' | 'Staff'
+  customerId: string | null
+  firstName: string | null
+  lastName: string | null
+}
+
 export interface Paged<T> {
   items: T[]
   page: number

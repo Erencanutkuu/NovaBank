@@ -1,5 +1,7 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NovaBank.Api.Auth;
 using NovaBank.Api.Contracts.Responses;
 using NovaBank.Api.Http;
 using NovaBank.Application.Common;
@@ -13,7 +15,9 @@ public sealed class TransactionsController(
     IValidator<MoveMoneyRequest> moveValidator,
     IValidator<PageRequest> pageValidator) : ApiControllerBase
 {
+    // Para yatırma yalnız personelde (şubede nakit gibi); müşteri kendine para yaratamaz.
     [HttpPost("deposit")]
+    [Authorize(Roles = AuthExtensions.StaffRole)]
     [ProducesResponseType<ApiResponse<TransactionDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

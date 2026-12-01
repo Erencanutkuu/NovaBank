@@ -297,6 +297,172 @@ button:disabled {
   opacity: 0.35;
 }
 
+/* Üst bar: kullanıcı */
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 4px 4px 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 8%);
+}
+
+.avatar-small {
+  width: 34px;
+  height: 34px;
+  background: rgb(255 255 255 / 14%);
+  color: var(--amber);
+  font-size: 0.8125rem;
+}
+
+.user-chip-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.user-chip-name {
+  max-width: 220px;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.role-staff {
+  color: var(--amber);
+}
+
+.role-customer {
+  color: #9fd6c2;
+}
+
+.topbar .topbar-logout {
+  display: inline-flex;
+  gap: 6px;
+  width: auto;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: #cfe0e0;
+  font-weight: 500;
+}
+
+.topbar .topbar-logout:hover:not(:disabled) {
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+}
+
+/* Giriş ve kayıt */
+.auth {
+  min-height: 100vh;
+  padding: 48px 16px;
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(70 150 150 / 35%), transparent 70%),
+    linear-gradient(180deg, var(--night), var(--night-deep));
+}
+
+.auth-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.auth-brand {
+  color: #fff;
+}
+
+.auth-brand:focus-visible {
+  box-shadow: 0 0 0 3px var(--night), 0 0 0 5px var(--amber);
+}
+
+.auth-card {
+  width: 100%;
+  padding: 32px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.auth-card h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.auth-subtitle {
+  margin: 6px 0 24px;
+  color: var(--muted);
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 24px;
+}
+
+.auth-switch {
+  margin-top: 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.auth-switch a {
+  color: var(--night);
+  font-weight: 600;
+}
+
+.auth-footer {
+  color: #9fb8b9;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.auth-wait {
+  min-height: 60vh;
+  padding-top: 120px;
+}
+
+.field-action {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 2px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+}
+
+.field-action:hover {
+  color: var(--ink);
+}
+
+.field-action:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(244 176 79 / 55%);
+}
+
 /* Beyaz bölüm */
 
 .panel {
@@ -1054,6 +1220,42 @@ button:disabled {
 @media (max-width: 720px) {
   .container {
     padding-inline: 16px;
+  }
+
+  .user-chip-text,
+  .topbar-logout-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .topbar .topbar-logout {
+    width: 36px;
+    padding: 0;
+  }
+
+  .topbar-inner,
+  .topbar-end {
+    gap: 6px;
+  }
+
+  .nav-link {
+    padding: 8px 10px;
+  }
+
+  .user-chip {
+    gap: 4px;
+    padding: 2px;
+  }
+
+  .auth {
+    padding-top: 28px;
+  }
+
+  .auth-card {
+    padding: 24px 20px;
   }
 
   .hero {

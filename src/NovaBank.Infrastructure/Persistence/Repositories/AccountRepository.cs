@@ -12,8 +12,10 @@ public sealed class AccountRepository(NovaBankDbContext context) : IAccountRepos
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    // Takip edilmeden okunur: aynı istekte hesap sonra FindForUpdateAsync ile kilitlenirse
+    // EF eski kopyayı değil, kilitli okumanın güncel değerlerini kullanır.
     public Task<Account?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        context.Accounts.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        context.Accounts.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
     public Task<Account?> FindByIbanAsync(Iban iban, CancellationToken cancellationToken) =>
         context.Accounts.AsNoTracking().FirstOrDefaultAsync(x => x.Iban == iban, cancellationToken);

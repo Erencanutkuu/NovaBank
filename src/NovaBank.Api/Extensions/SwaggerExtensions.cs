@@ -15,7 +15,9 @@ public static class SwaggerExtensions
         if (app.Environment.IsDevelopment())  //microsoft kullanım şekli
         {
             app.UseSwagger();
-            app.UseSwaggerUI();
+            // Swagger'dan gönderilen istekler de CSRF başlığını taşısın.
+            app.UseSwaggerUI(options => options.UseRequestInterceptor(
+                "(request) => { request.headers['X-NovaBank-Csrf'] = '1'; return request; }"));
         }
 
         return app;

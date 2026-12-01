@@ -6,7 +6,7 @@
 
 **Tech Stack:** .NET 8, EF Core 8 + Npgsql, FluentValidation, xUnit + Testcontainers, React + TypeScript, Playwright for .NET.
 
-**Spec:** `docs/superpowers/specs/2026-11-30-transfers-design.md`
+**Spec:** `docs/design/specs/2026-11-30-transfers-design.md`
 
 ## Global Constraints
 

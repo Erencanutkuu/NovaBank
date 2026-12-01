@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NovaBank.Api.Controllers;
 
@@ -36,6 +37,8 @@ public sealed class TestWorkCounter
 }
 
 // Yalnızca testlerde var; production API'de bu adresler bulunmaz.
+// Ortak davranış (cevap, doğrulama, hata) testleri için; oturum gerektirmez.
+[AllowAnonymous]
 [Route("test/validation")]
 public sealed class TestValidationController(IValidator<TestRequest> validator, TestWorkCounter counter)
     : ApiControllerBase

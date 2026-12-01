@@ -5,6 +5,8 @@ using NovaBank.Application.Accounts;
 using NovaBank.Application.Common;
 using NovaBank.Application.Customers;
 using NovaBank.Application.Transactions;
+using NovaBank.Application.Users;
+using NovaBank.Infrastructure.Security;
 using NovaBank.Infrastructure.Persistence;
 using NovaBank.Infrastructure.Persistence.Repositories;
 
@@ -30,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
 
         return services;
     }

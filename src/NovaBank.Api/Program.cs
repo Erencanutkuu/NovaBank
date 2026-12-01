@@ -1,3 +1,4 @@
+using NovaBank.Api.Auth;
 using NovaBank.Api.ExceptionHandlers;
 using NovaBank.Api.Extensions;
 using NovaBank.Application;
@@ -13,16 +14,22 @@ builder.Services.AddApplication(); // Validator'ları kaydeder.
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApiHealthChecks();
 builder.Services.AddApiDocumentation(); // Swagger
+builder.Services.AddApiAuth(builder.Configuration, builder.Environment); // Oturum, yetki, CSRF, rate limit
 var app = builder.Build();
 
 app.UseApiRequestLogging(); // En dışta: hata cevabının son status kodunu da görür.
 app.UseExceptionHandler(); // Asıl yakalayan: yakalanmamış exception'ı GlobalExceptionHandler'a iletir.
 
 app.UseApiDocumentation(); // Swagger yalnızca Development'ta açılır.
+app.UseApiAuth();
 
-app.MapControllers();
+// Aksi belirtilmedikçe ([AllowAnonymous]) her controller adresi oturum ister.
+// Eşleşmeyen adresler yine 404 döner.
+app.MapControllers().RequireAuthorization();
 
 app.MapApiHealthChecks();
+
+await app.EnsureBootstrapStaffAsync(); // Ayar varsa ve hiç personel yoksa ilk personel.
 app.Run();
 
 // Entegrasyon testlerinin (WebApplicationFactory<Program>) uygulamayı başlatabilmesi için Program'ı görünür yapar.

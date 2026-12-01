@@ -8,6 +8,7 @@ public sealed class AccountService(
     IAccountRepository accounts,
     ICustomerRepository customers,
     IUnitOfWork unitOfWork,
+    AccessPolicy access,
     TimeProvider timeProvider)
 {
     public async Task<AccountDto> OpenAsync(
@@ -41,6 +42,7 @@ public sealed class AccountService(
 
         // Kilit sayesinde bakiye kontrolü ile kapatma arasına başka bir para hareketi giremez.
         var account = await accounts.FindForUpdateAsync(id, cancellationToken) ?? throw AccountErrors.NotFound();
+        access.EnsureCanAccessAccount(account);
 
         if (account.Balance != 0m)
         {
@@ -57,11 +59,18 @@ public sealed class AccountService(
         return AccountDto.From(account);
     }
 
-    private async Task<Account> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        await accounts.FindAsync(id, cancellationToken) ?? throw AccountErrors.NotFound();
+    private async Task<Account> FindAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var account = await accounts.FindAsync(id, cancellationToken) ?? throw AccountErrors.NotFound();
+        access.EnsureCanAccessAccount(account);
+        return account;
+    }
 
+    // Önce yetki: müşteri, başka bir müşterinin var olup olmadığını öğrenemez.
     private async Task EnsureCustomerExistsAsync(Guid customerId, CancellationToken cancellationToken)
     {
+        access.EnsureCanAccessCustomer(customerId);
+
         if (!await customers.ExistsAsync(customerId, cancellationToken))
         {
             throw CustomerErrors.NotFound();

@@ -6,7 +6,7 @@
 
 **Tech Stack:** .NET 8, EF Core 8.0.32, Npgsql 8.0.11, FluentValidation 12.2.0, xUnit, Testcontainers.
 
-**Spec:** `docs/superpowers/specs/2026-11-25-deposits-withdrawals-design.md`
+**Spec:** `docs/design/specs/2026-11-25-deposits-withdrawals-design.md`
 
 ## Global Constraints
 

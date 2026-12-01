@@ -6,14 +6,14 @@
 
 **Tech Stack:** .NET 8, EF Core 8.0.32, Npgsql 8.0.11, FluentValidation 12.2.0, xUnit, Testcontainers.
 
-**Spec:** `docs/superpowers/specs/2026-11-23-customers-accounts-design.md`
+**Spec:** `docs/design/specs/2026-11-23-customers-accounts-design.md`
 
 ## Global Constraints
 
 - `net8.0`; yeni production paketi yok. Generic repository, MediatR, AutoMapper yok.
 - Application/Domain'de HTTP ve EF bağımlılığı yok.
 - `ApiResponse<T>` / `ProblemDetails` sözleşmesi değişmez.
-- `CLAUDE_PROJECT_HANDOFF.md` commit'lenmez. Branch: `feat/customers-accounts`; `main`'e dokunulmaz.
+- `PROJECT_HANDOFF.md` commit'lenmez. Branch: `feat/customers-accounts`; `main`'e dokunulmaz.
 
 ## Review Focus
 

@@ -9,6 +9,10 @@ public abstract class PageTest(AppFixture app) : IAsyncLifetime
 
     protected AppFixture App { get; } = app;
     protected IPage Page { get; private set; } = null!;
+    protected IBrowserContext Context => _context;
+
+    // Testler varsayılan olarak personel oturumuyla başlar; oturumsuz başlaması gereken test false yapar.
+    protected virtual bool SignInAsStaff => true;
 
     public async Task InitializeAsync()
     {
@@ -20,6 +24,11 @@ public abstract class PageTest(AppFixture app) : IAsyncLifetime
             ViewportSize = new() { Width = 1280, Height = 900 }
         });
         _context.SetDefaultTimeout(8_000);
+        if (SignInAsStaff)
+        {
+            await App.SignInAsync(_context, AppFixture.StaffEmail, AppFixture.StaffPassword);
+        }
+
         Page = await _context.NewPageAsync();
         Page.PageError += (_, error) => _pageErrors.Add(error);
     }

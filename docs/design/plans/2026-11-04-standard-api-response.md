@@ -6,7 +6,7 @@
 
 **Tech Stack:** .NET 8 (`net8.0`), ASP.NET Core, System.Text.Json, xUnit, `Microsoft.AspNetCore.Mvc.Testing` 8.0.x.
 
-**Spec:** `docs/superpowers/specs/2026-11-04-standard-api-response-design.md`
+**Spec:** `docs/design/specs/2026-11-04-standard-api-response-design.md`
 
 ## Global Constraints
 

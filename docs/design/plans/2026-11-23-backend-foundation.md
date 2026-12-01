@@ -6,14 +6,14 @@
 
 **Tech Stack:** .NET 8, FluentValidation 12.2.0, Serilog.AspNetCore 8.0.3, HealthChecks.EntityFrameworkCore 8.0.32, Testcontainers.PostgreSql 4.17.0, xUnit.
 
-**Spec:** Yerel `CLAUDE_PROJECT_HANDOFF.md` bölüm 10 ve 11 (repoya dahil değildir).
+**Spec:** Yerel `PROJECT_HANDOFF.md` bölüm 10 ve 11 (repoya dahil değildir).
 
 ## Global Constraints
 
 - P0 kararı (23 Kasım 2026): şimdilik `net8.0`. Destek 10 Kasım 2026'da bitti; geçiş ayrı bir iş olarak açık kalır.
 - Application/Domain'e HTTP bağımlılığı yok; production'a demo controller yok.
 - Başarı = `ApiResponse<T>`, hata = `ProblemDetails`. `/health` düz metin `Healthy` kalır.
-- Kullanıcının Türkçe yorumları korunur. `CLAUDE_PROJECT_HANDOFF.md` commit'lenmez.
+- Kullanıcının Türkçe yorumları korunur. `PROJECT_HANDOFF.md` commit'lenmez.
 - Her görev kendi branch'inde commit + push edilir; branch'ler üst üstedir, `main`'e dokunulmaz.
 
 ## Görevler
