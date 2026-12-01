@@ -1,7 +1,5 @@
 # Backend Altyapısı (P2–P7) — Uygulama Planı
 
-> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Her görev TDD ile yapılır: önce kırmızı test.
-
 **Goal:** Handoff belgesindeki P2–P7 işlerini küçük, sıralı ve ayrı branch'lerde tamamlamak.
 
 **Architecture:** Mevcut dört katman korunur. HTTP'ye ait her şey `NovaBank.Api` içindedir. Doğrulama kuralları Application'da, veritabanı Infrastructure'da kalır.

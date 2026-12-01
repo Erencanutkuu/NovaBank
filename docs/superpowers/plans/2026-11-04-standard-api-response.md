@@ -1,7 +1,5 @@
 # Standard API Response — Uygulama Planı
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Başarılı JSON cevapları için `ApiResponse<T>` sözleşmesini ve onu üreten `ApiControllerBase` yardımcılarını eklemek; sözleşmeyi kalıcı entegrasyon testleriyle korumak.
 
 **Architecture:** Tüm yeni üretim kodu `NovaBank.Api` içinde. Hatalar mevcut `GlobalExceptionHandler` / `ProblemDetails` ile değişmeden devam eder. Doğrulama, API'yi `WebApplicationFactory<Program>` ile bellekte başlatan yeni bir xUnit projesiyle yapılır; test controller'ı yalnızca test projesinde bulunur.

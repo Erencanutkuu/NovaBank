@@ -1,7 +1,5 @@
 # Para Yatırma ve Çekme — Uygulama Planı
 
-> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (Native). Her görev TDD.
-
 **Goal:** Hesaba para yatırma/çekme ve hareket listesini eşzamanlılığa dayanıklı biçimde çalıştırmak.
 
 **Architecture:** `TransactionsController` → `TransactionService` → `IUnitOfWork` + `IAccountRepository.FindForUpdateAsync` + `ITransactionRepository`. Bakiye ve hareket aynı veritabanı işleminde yazılır.
