@@ -27,9 +27,13 @@ export function useAuth(): AuthState {
 // Giriş yapmış kullanıcının bilgisi (personel ya da müşteri). Personel her şeyi görür.
 export const useIsStaff = () => useAuth().me?.role === 'Staff'
 
-// Yalnız bu sitenin içindeki bir yola dönülür; "//site" ya da "https://..." ile dış siteye gidilmez.
+// Yalnız bu sitenin içindeki bir yola dönülür; "//site", "https://..." ya da kontrol karakterli değerler reddedilir.
 export function safeNext(next: string | null): string {
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/'
+  for (let i = 0; i < next.length; i++) {
+    const code = next.charCodeAt(i)
+    if (code <= 0x1f || code === 0x7f) return '/'
+  }
   return next
 }
 

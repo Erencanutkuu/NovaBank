@@ -22,6 +22,7 @@ public static class AuthExtensions
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddSingleton<IAuthAuditLogger, AuthAuditLogger>();
 
         // Varsayılan kapalı. Yalnız HTTPS'siz yerel test ortamı (E2E) açar; production'da verilmemelidir.
         var allowInsecureHttp = configuration.GetValue("Auth:Cookie:AllowInsecureHttp", false);
@@ -109,7 +110,7 @@ public static class AuthExtensions
 
         using var scope = app.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<AuthService>()
-            .EnsureBootstrapStaffAsync(email, password, CancellationToken.None);
+            .EnsureBootstrapStaffAsync(email, password, app.Environment.IsDevelopment(), CancellationToken.None);
     }
 
     public static Task SignInAsync(this HttpContext context, MeDto me)

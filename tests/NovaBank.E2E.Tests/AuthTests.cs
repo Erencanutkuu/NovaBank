@@ -124,6 +124,8 @@ public sealed class AuthTests(AppFixture app) : PageTest(app)
     [InlineData("//evil.example")]
     [InlineData("https://evil.example")]
     [InlineData("/\\evil.example")]
+    [InlineData("/\t/evil.example")]
+    [InlineData("/\n/evil.example")]
     public async Task Login_IgnoresExternalNext(string next)
     {
         await Page.GotoAsync($"/giris?next={Uri.EscapeDataString(next)}");

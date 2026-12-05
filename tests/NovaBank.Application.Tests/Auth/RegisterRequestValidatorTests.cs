@@ -64,4 +64,16 @@ public sealed class RegisterRequestValidatorTests
         Assert.Contains(result.Errors, x => x.PropertyName == "Email" && x.ErrorMessage == "E-posta zorunludur.");
         Assert.Contains(result.Errors, x => x.PropertyName == "Password" && x.ErrorMessage == "Şifre zorunludur.");
     }
+
+    [Fact]
+    public void Login_LengthBoundaries()
+    {
+        var validator = new LoginRequestValidator();
+
+        Assert.True(validator.Validate(new LoginRequest(new string('a', 254), new string('b', 128))).IsValid);
+
+        var result = validator.Validate(new LoginRequest(new string('a', 255), new string('b', 129)));
+        Assert.Contains(result.Errors, x => x.PropertyName == "Email" && x.ErrorMessage == "E-posta en çok 254 karakter olabilir.");
+        Assert.Contains(result.Errors, x => x.PropertyName == "Password" && x.ErrorMessage == "Şifre en çok 128 karakter olabilir.");
+    }
 }

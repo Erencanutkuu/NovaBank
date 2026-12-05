@@ -12,8 +12,12 @@ public sealed class AuthService(
     IPasswordHasher passwordHasher,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
-    ICurrentUser currentUser)
+    ICurrentUser currentUser,
+    IAuthAuditLogger audit)
 {
+    // appsettings.Development.json içindeki bilinen geliştirme şifresi; Development dışında kabul edilmez.
+    public const string DevBootstrapPassword = "NovaBank-Dev-2026!";
+
     // Olmayan e-postada da bir hash doğrulanır; cevap süresi e-postanın kayıtlı olup olmadığını ele vermez.
     private static string? _dummyHash;
 
@@ -59,6 +63,11 @@ public sealed class AuthService(
 
         if (user is null || user.IsLockedOut(now))
         {
+            if (user is not null)
+            {
+                audit.LoginRejectedLockedOut(user.Id);
+            }
+
             passwordHasher.Verify(DummyHash, password);
             throw AuthErrors.InvalidCredentials();
         }
@@ -67,6 +76,7 @@ public sealed class AuthService(
         {
             user.RecordFailedLogin(now);
             await work.CommitAsync(cancellationToken); // Hata sayısı kaydedilir, sonra reddedilir.
+            audit.LoginFailed(user.Id, user.FailedLoginCount, user.IsLockedOut(now));
             throw AuthErrors.InvalidCredentials();
         }
 
@@ -85,11 +95,17 @@ public sealed class AuthService(
     }
 
     // Ayar verilmişse ve hiç personel yoksa ilk personeli oluşturur.
-    public async Task EnsureBootstrapStaffAsync(string? email, string? password, CancellationToken cancellationToken)
+    public async Task EnsureBootstrapStaffAsync(
+        string? email, string? password, bool allowDevPassword, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
             return;
+        }
+
+        if (!allowDevPassword && password == DevBootstrapPassword)
+        {
+            throw new InvalidOperationException("Bilinen geliştirme şifresi Development dışında kullanılamaz.");
         }
 
         if (password.Length < RegisterRequestValidator.MinPasswordLength)
