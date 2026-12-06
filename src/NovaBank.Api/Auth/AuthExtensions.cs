@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using NovaBank.Api.Http;
 using NovaBank.Application.Auth;
 using NovaBank.Application.Common;
@@ -24,6 +25,14 @@ public static class AuthExtensions
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
         services.AddSingleton<IAuthAuditLogger, AuthAuditLogger>();
+
+        // Data Protection anahtarları yapılandırılmışsa kalıcı dizine yazılır; container yeniden başlayınca oturumlar düşmez.
+        var dataProtection = services.AddDataProtection().SetApplicationName("NovaBank");
+        var keysDirectory = configuration["Auth:DataProtection:KeysDirectory"];
+        if (!string.IsNullOrWhiteSpace(keysDirectory))
+        {
+            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysDirectory));
+        }
 
         // Varsayılan kapalı. Yalnız HTTPS'siz yerel test ortamı (E2E) açar; production'da verilmemelidir.
         var allowInsecureHttp = configuration.GetValue("Auth:Cookie:AllowInsecureHttp", false);
@@ -80,9 +89,9 @@ public static class AuthExtensions
         var permitPerMinute = configuration.GetValue("Auth:RateLimit:PermitPerMinute", 10);
         services.AddRateLimiter(options =>
         {
-            // Giriş ve kayıt: IP başına dakikada sınırlı deneme (kaba kuvvet ve toplu kayıt koruması).
+            // Giriş ve kayıt: IP (IPv6 için /64 ön eki) başına dakikada sınırlı deneme.
             options.AddPolicy(AuthRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientIpPartitioner.GetPartitionKey(context.Connection.RemoteIpAddress),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = permitPerMinute,

@@ -158,7 +158,7 @@ export ConnectionStrings__NovaBank='Host=...;Database=...;Username=...;Password=
 dotnet run --project src/NovaBank.Api --no-launch-profile
 ```
 
-Bağlantı ayarı yoksa veya boşsa uygulama başlamaz. Bu komut ortam davranışını kontrol eder; HTTPS, secret yönetimi, `AllowedHosts` ve yayınlama düzeni henüz kurulmamıştır.
+Bağlantı ayarı yoksa veya boşsa uygulama başlamaz. Reverse proxy arkasında güvenilen proxy IP/CIDR listesi `Networking:KnownProxies` ve `Networking:KnownNetworks` ile, oturum anahtarlarının kalıcı saklanacağı dizin `Auth:DataProtection:KeysDirectory` ile ayarlanabilir. HTTPS, secret yönetimi, `AllowedHosts` ve frontend yayınlama düzeni henüz kurulmamıştır.
 
 ## Model değiştirince
 
