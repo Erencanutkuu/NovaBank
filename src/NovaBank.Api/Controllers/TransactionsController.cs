@@ -13,7 +13,7 @@ namespace NovaBank.Api.Controllers;
 public sealed class TransactionsController(
     TransactionService transactions,
     IValidator<MoveMoneyRequest> moveValidator,
-    IValidator<PageRequest> pageValidator) : ApiControllerBase
+    IValidator<ListTransactionsRequest> listValidator) : ApiControllerBase
 {
     // Para yatırma yalnız personelde (şubede nakit gibi); müşteri kendine para yaratamaz.
     [HttpPost("deposit")]
@@ -58,9 +58,9 @@ public sealed class TransactionsController(
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> List(
-        Guid accountId, [FromQuery] PageRequest request, CancellationToken cancellationToken)
+        Guid accountId, [FromQuery] ListTransactionsRequest request, CancellationToken cancellationToken)
     {
-        await pageValidator.ValidateAndThrowAsync(request, cancellationToken);
+        await listValidator.ValidateAndThrowAsync(request, cancellationToken);
 
         return OkResponse(await transactions.ListAsync(accountId, request, cancellationToken));
     }

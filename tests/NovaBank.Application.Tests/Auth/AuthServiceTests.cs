@@ -205,9 +205,9 @@ public sealed class AuthServiceTests
         public Task<Customer?> FindAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult<Customer?>(null);
         public Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(false);
-        public Task<IReadOnlyList<Customer>> ListAsync(int skip, int take, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<Customer>> ListAsync(int skip, int take, string? query, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Customer>>([]);
-        public Task<int> CountAsync(CancellationToken cancellationToken) => Task.FromResult(0);
+        public Task<int> CountAsync(string? query, CancellationToken cancellationToken) => Task.FromResult(0);
     }
 
     private sealed class FakePasswordHasher : IPasswordHasher

@@ -9,10 +9,10 @@ public interface ICustomerRepository
 
     Task<Customer?> FindAsync(Guid id, CancellationToken cancellationToken);
 
-    // En yeni müşteri önce gelir.
-    Task<IReadOnlyList<Customer>> ListAsync(int skip, int take, CancellationToken cancellationToken);
+    // En yeni müşteri önce gelir; query verilmişse ad, soyad veya e-postada arar.
+    Task<IReadOnlyList<Customer>> ListAsync(int skip, int take, string? query, CancellationToken cancellationToken);
 
-    Task<int> CountAsync(CancellationToken cancellationToken);
+    Task<int> CountAsync(string? query, CancellationToken cancellationToken);
 
     Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken);
 

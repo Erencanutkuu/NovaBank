@@ -30,10 +30,11 @@ public sealed class CustomerService(ICustomerRepository customers, AccessPolicy 
         return CustomerDto.From(customer);
     }
 
-    public async Task<PagedResult<CustomerDto>> ListAsync(PageRequest request, CancellationToken cancellationToken)
+    public async Task<PagedResult<CustomerDto>> ListAsync(ListCustomersRequest request, CancellationToken cancellationToken)
     {
-        var items = await customers.ListAsync(request.GetSkip(), request.PageSize, cancellationToken);
-        var totalCount = await customers.CountAsync(cancellationToken);
+        var query = request.NormalizedQuery();
+        var items = await customers.ListAsync(request.GetSkip(), request.PageSize, query, cancellationToken);
+        var totalCount = await customers.CountAsync(query, cancellationToken);
 
         return new PagedResult<CustomerDto>(
             items.Select(CustomerDto.From).ToList(), request.Page, request.PageSize, totalCount);

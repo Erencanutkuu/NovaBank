@@ -74,7 +74,7 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `POST /api/auth/change-password` | Şifreyi günceller (`currentPassword`, `newPassword`), diğer oturumları düşürür ve mevcut oturumu yeniler. |
 | `GET /api/auth/me` | Oturumdaki kullanıcı bilgilerini döner. |
 | `POST /api/customers` | Müşteri oluşturur (`Staff`): `firstName`, `lastName`, `email`. |
-| `GET /api/customers` | Müşterileri en yeniden eskiye listeler (`Staff`): `page`, `pageSize`. |
+| `GET /api/customers` | Müşterileri en yeniden eskiye listeler (`Staff`): `page`, `pageSize`, isteğe bağlı `q` (ad, soyad veya e-posta araması). |
 | `GET /api/customers/{id}` | Müşteriyi getirir (müşteri yalnızca kendini görebilir). |
 | `POST /api/customers/{customerId}/accounts` | Hesap açar: `currency` = `TRY`, `USD` veya `EUR`. |
 | `GET /api/customers/{customerId}/accounts` | Müşterinin hesaplarını listeler. |
@@ -83,7 +83,7 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `POST /api/accounts/{id}/deposit` | Para yatırır (`Staff`, zorunlu `Idempotency-Key`): `amount` (0'dan büyük, en çok 1.000.000, en çok 2 ondalık). |
 | `POST /api/accounts/{id}/withdraw` | Para çeker (zorunlu `Idempotency-Key`): `amount`. |
 | `POST /api/accounts/{id}/transfers` | Aynı para biriminde IBAN'a havale yapar (zorunlu `Idempotency-Key`): `toIban`, `amount`, isteğe bağlı `description` (en çok 140 karakter). |
-| `GET /api/accounts/{id}/transactions` | Hareketleri en yeniden eskiye listeler: `page` (1), `pageSize` (20, en çok 100). |
+| `GET /api/accounts/{id}/transactions` | Hareketleri en yeniden eskiye listeler: `page` (1), `pageSize` (20, en çok 100), isteğe bağlı `type` (`Deposit`/`Withdrawal`/`TransferOut`/`TransferIn`), `from`, `to`. |
 
 `GET`, `HEAD` ve `OPTIONS` dışındaki tüm isteklerde CSRF koruması için `X-NovaBank-Csrf: 1` başlığı zorunludur.
 

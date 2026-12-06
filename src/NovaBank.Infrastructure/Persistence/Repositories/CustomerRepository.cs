@@ -29,8 +29,9 @@ public sealed class CustomerRepository(NovaBankDbContext context) : ICustomerRep
     public Task<Customer?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Customers.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<Customer>> ListAsync(int skip, int take, CancellationToken cancellationToken) =>
-        await context.Customers
+    public async Task<IReadOnlyList<Customer>> ListAsync(
+        int skip, int take, string? query, CancellationToken cancellationToken) =>
+        await Filter(query)
             .AsNoTracking()
             .OrderByDescending(x => x.CreatedAt)
             .ThenBy(x => x.Id)
@@ -38,8 +39,26 @@ public sealed class CustomerRepository(NovaBankDbContext context) : ICustomerRep
             .Take(take)
             .ToListAsync(cancellationToken);
 
-    public Task<int> CountAsync(CancellationToken cancellationToken) =>
-        context.Customers.CountAsync(cancellationToken);
+    public Task<int> CountAsync(string? query, CancellationToken cancellationToken) =>
+        Filter(query).CountAsync(cancellationToken);
+
+    private IQueryable<Customer> Filter(string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return context.Customers;
+        }
+
+        var pattern = $"%{EscapeLike(query)}%";
+        return context.Customers.Where(x =>
+            EF.Functions.ILike(x.FirstName, pattern, "\\") ||
+            EF.Functions.ILike(x.LastName, pattern, "\\") ||
+            EF.Functions.ILike(x.FirstName + " " + x.LastName, pattern, "\\") ||
+            EF.Functions.ILike(x.Email, pattern, "\\"));
+    }
+
+    private static string EscapeLike(string value) =>
+        value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
         context.Customers.AnyAsync(x => x.Id == id, cancellationToken);

@@ -16,10 +16,19 @@ export function CustomersPage() {
   const showToast = useToast()
   const [adding, setAdding] = useState(false)
 
-  // Sayfa numarası adreste durur; geri tuşu aynı sayfaya döner.
+  // Sayfa numarası ve arama metni adreste durur; geri tuşu aynı görünüme döner.
   const [params, setParams] = useSearchParams()
   const page = readPage(params.get('page'))
-  const customers = useQuery(`customers:${page}`, (signal) => listCustomers(page, signal))
+  const query = (params.get('q') ?? '').trim()
+  const [searchInput, setSearchInput] = useState(query)
+  const customers = useQuery(`customers:${page}:${query}`, (signal) => listCustomers(page, signal, query))
+
+  function updateSearch(nextQuery: string, nextPage = 1) {
+    const next: Record<string, string> = {}
+    if (nextPage > 1) next.page = String(nextPage)
+    if (nextQuery.trim()) next.q = nextQuery.trim()
+    setParams(next)
+  }
 
   return (
     <main>
@@ -40,11 +49,58 @@ export function CustomersPage() {
 
       <div className="container overlap">
         <section className="panel" aria-label="Müşteri listesi">
+          <form
+            className="search-bar"
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault()
+              updateSearch(searchInput, 1)
+            }}
+          >
+            <input
+              type="search"
+              className="search-input"
+              aria-label="Müşteri ara"
+              placeholder="Ad, soyad veya e-posta ara…"
+              maxLength={100}
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+            />
+            <button type="submit" className="button button-outline">
+              Ara
+            </button>
+            {query && (
+              <button
+                type="button"
+                className="button button-quiet"
+                onClick={() => {
+                  setSearchInput('')
+                  updateSearch('', 1)
+                }}
+              >
+                Temizle
+              </button>
+            )}
+          </form>
           {customers.error && <LoadError error={customers.error} onRetry={customers.reload} />}
           {!customers.data && !customers.error && <SkeletonRows count={5} />}
           {customers.data?.items.length === 0 && (
-            <Empty title={page === 1 ? 'Henüz müşteri yok' : 'Bu sayfada müşteri yok'}>
-              <p>{page === 1 ? 'İlk müşteriyi ekleyerek başla.' : 'Önceki sayfalara göz at.'}</p>
+            <Empty
+              title={
+                query
+                  ? 'Aramanla eşleşen müşteri yok'
+                  : page === 1
+                    ? 'Henüz müşteri yok'
+                    : 'Bu sayfada müşteri yok'
+              }
+            >
+              <p>
+                {query
+                  ? 'Farklı bir ad veya e-posta dene ya da aramayı temizle.'
+                  : page === 1
+                    ? 'İlk müşteriyi ekleyerek başla.'
+                    : 'Önceki sayfalara göz at.'}
+              </p>
             </Empty>
           )}
           {customers.data && customers.data.items.length > 0 && (
@@ -73,7 +129,7 @@ export function CustomersPage() {
               page={page}
               pageSize={CUSTOMERS_PAGE_SIZE}
               totalCount={customers.data.totalCount}
-              onChange={(next) => setParams(next === 1 ? {} : { page: String(next) })}
+              onChange={(next) => updateSearch(query, next)}
             />
           )}
         </section>
