@@ -1,3 +1,4 @@
+using System.Text;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -63,5 +64,18 @@ public sealed class TransactionsController(
         await listValidator.ValidateAndThrowAsync(request, cancellationToken);
 
         return OkResponse(await transactions.ListAsync(accountId, request, cancellationToken));
+    }
+
+    [HttpGet("transactions/export")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, "text/csv")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Export(
+        Guid accountId, [FromQuery] ListTransactionsRequest request, CancellationToken cancellationToken)
+    {
+        await listValidator.ValidateAndThrowAsync(request, cancellationToken);
+
+        var (fileName, csv) = await transactions.ExportCsvAsync(accountId, request, cancellationToken);
+        return File(Encoding.UTF8.GetBytes(csv), "text/csv; charset=utf-8", fileName);
     }
 }

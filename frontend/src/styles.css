@@ -801,6 +801,8 @@ button:disabled {
 }
 
 .filter-pill {
+  display: inline-flex;
+  align-items: center;
   min-height: 34px;
   padding: 0 12px;
   border: 1px solid var(--line);
@@ -809,6 +811,7 @@ button:disabled {
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
+  text-decoration: none;
 }
 
 .filter-pill:hover {

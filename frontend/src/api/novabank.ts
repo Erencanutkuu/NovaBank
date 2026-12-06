@@ -47,6 +47,11 @@ export const listTransactions = (
   )
 }
 
+export const transactionsExportUrl = (accountId: string, type?: Transaction['type'] | '') => {
+  const typeParam = type ? `?type=${encodeURIComponent(type)}` : ''
+  return `/api/accounts/${accountId}/transactions/export${typeParam}`
+}
+
 export const getMe = (signal?: AbortSignal) => request<Me>('/auth/me', { signal })
 
 export const login = (body: { email: string; password: string }) =>

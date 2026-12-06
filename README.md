@@ -84,6 +84,7 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `POST /api/accounts/{id}/withdraw` | Para çeker (zorunlu `Idempotency-Key`): `amount`. |
 | `POST /api/accounts/{id}/transfers` | Aynı para biriminde IBAN'a havale yapar (zorunlu `Idempotency-Key`): `toIban`, `amount`, isteğe bağlı `description` (en çok 140 karakter). |
 | `GET /api/accounts/{id}/transactions` | Hareketleri en yeniden eskiye listeler: `page` (1), `pageSize` (20, en çok 100), isteğe bağlı `type` (`Deposit`/`Withdrawal`/`TransferOut`/`TransferIn`), `from`, `to`. |
+| `GET /api/accounts/{id}/transactions/export` | Hesap hareketlerini UTF-8 BOM'lu CSV ekstresi olarak indirir (aynı `type`, `from`, `to` filtrelerini destekler; en çok 10.000 satır). |
 
 `GET`, `HEAD` ve `OPTIONS` dışındaki tüm isteklerde CSRF koruması için `X-NovaBank-Csrf: 1` başlığı zorunludur.
 

@@ -47,6 +47,19 @@ public sealed class TransactionService(
             items.Select(TransactionDto.From).ToList(), request.Page, request.PageSize, totalCount);
     }
 
+    public async Task<(string FileName, string Csv)> ExportCsvAsync(
+        Guid accountId, ListTransactionsRequest request, CancellationToken cancellationToken)
+    {
+        var account = await accounts.FindAsync(accountId, cancellationToken) ?? throw AccountErrors.NotFound();
+        access.EnsureCanAccessAccount(account);
+
+        var items = await transactions.ListAsync(
+            accountId, 0, TransactionStatementCsv.MaxExportRows, request.ToFilter(), cancellationToken);
+        var dateStamp = timeProvider.GetUtcNow().ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
+
+        return ($"novabank-{account.Iban.Value}-{dateStamp}.csv", TransactionStatementCsv.Format(account, items));
+    }
+
     private async Task<IdempotentResult<TransactionDto>> MoveAsync(
         Guid accountId,
         string idempotencyKey,

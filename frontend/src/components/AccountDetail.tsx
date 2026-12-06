@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { listTransactions, TRANSACTIONS_PAGE_SIZE } from '../api/novabank.ts'
+import { listTransactions, TRANSACTIONS_PAGE_SIZE, transactionsExportUrl } from '../api/novabank.ts'
 import type { Account, Transaction } from '../api/types.ts'
 import { useIsStaff } from '../auth/AuthProvider.tsx'
 import { formatDate, formatIban, formatMoney } from '../format.ts'
@@ -125,6 +125,11 @@ export function AccountDetail({ account, onChanged }: Props) {
               {option.label}
             </button>
           ))}
+          {transactions.data && transactions.data.totalCount > 0 && (
+            <a className="filter-pill" href={transactionsExportUrl(account.id, typeFilter)} download>
+              Ekstre indir (CSV)
+            </a>
+          )}
         </div>
       </div>
       {transactions.error && <LoadError error={transactions.error} onRetry={transactions.reload} />}
