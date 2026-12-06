@@ -9,9 +9,9 @@
 | NovaBank.Application | Kullanım senaryoları, servis arayüzleri ve DTO'lar. Domain'e bağımlıdır. |
 | NovaBank.Infrastructure | Veritabanı erişimi ve dış servis entegrasyonları. Application ve Domain'e bağımlıdır. |
 
-API, Application ve Infrastructure projelerine referans verir. PostgreSQL erişimi EF Core ile Infrastructure katmanında yapılandırılmıştır. Müşteri, hesap ve para yatırma/çekme endpoint'leri vardır; havale ve login henüz yoktur.
+API, Application ve Infrastructure projelerine referans verir. PostgreSQL erişimi EF Core ile Infrastructure katmanında yapılandırılmıştır. Giriş/kayıt, müşteri, hesap, para yatırma/çekme ve havale endpoint'leri vardır; tüm iş endpoint'leri cookie oturumu ve rol/sahiplik kontrolü ile korunur.
 
-> **Uyarı:** Kimlik doğrulama olmadığı için API yalnızca yerelde çalıştırılmalı, internete açılmamalıdır.
+> **Uyarı:** HTTPS, secret yönetimi, `AllowedHosts` ve dağıtım (proxy/Data Protection) yapılandırması henüz kurulmadığı için API doğrudan internete açılmamalıdır.
 
 ## EF Core ve migration nedir?
 
@@ -19,7 +19,7 @@ API, Application ve Infrastructure projelerine referans verir. PostgreSQL erişi
 
 **Migration**, C# modelindeki şema değişikliklerini veritabanına uygulayan sürümlü bir dosyadır. `Up` değişikliği uygular, `Down` geri alır. Migration oluşturmak dosya üretir; `database update` bu dosyaları veritabanında çalıştırır.
 
-İlk migration `InitialCreate`, `src/NovaBank.Infrastructure/Persistence/Migrations` altındadır. O sırada entity olmadığı için `Up` ve `Down` boştur. `AddCustomersAndAccounts` ise `customers` ve `accounts`, `AddAccountTransactions` ise `account_transactions` tablosunu oluşturur.
+İlk migration `InitialCreate`, `src/NovaBank.Infrastructure/Persistence/Migrations` altındadır. O sırada entity olmadığı için `Up` ve `Down` boştur. `AddCustomersAndAccounts` (`customers`, `accounts`), `AddAccountTransactions` (`account_transactions`), `AddAccountBalanceLimit` (bakiye üst sınırı), `AddTransfersAndIdempotency` (havale alanları ve `idempotency_keys`) ve `AddUsers` (`users` tablosu) sırayla eklenmiştir.
 
 ## Yerel kurulum
 
@@ -57,7 +57,9 @@ npm run dev
 
 Ekran `http://localhost:5173` adresinde açılır. Vite, `/api` isteklerini `http://localhost:5080` adresindeki API'ye iletir; başka bir adres için `NOVABANK_API` ortam değişkenini ayarla. Frontend'in yayınlanma düzeni henüz kurulmamıştır.
 
-Tutarlar Türkçe yazılır (`1.250,50`). Para isteğinin cevabı gelmezse ekran isteği tekrarlamaz, sonucun belirsiz olduğunu söyler.
+Tutarlar Türkçe yazılır (`1.250,50`). Para hareketi isteklerinde `Idempotency-Key` gönderilir; cevap belirsiz kalırsa ekran aynı anahtarla güvenli **Tekrar dene** seçeneği sunar.
+
+Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development.json` içindeki `admin@novabank.local` / `NovaBank-Dev-2026!` bilgileriyle başlangıç personeli otomatik oluşturulur. Müşteriler `/kayit` ekranından kendi kayıt olabilir.
 
 ## Adresler
 
@@ -66,16 +68,23 @@ Tutarlar Türkçe yazılır (`1.250,50`). Para isteğinin cevabı gelmezse ekran
 | `/health`, `/health/live` | API ayakta mı? Veritabanını kontrol etmez. |
 | `/health/ready` | PostgreSQL'e erişilebiliyor mu? Erişilemezse `503`. |
 | `/swagger/index.html` | Yalnızca Development ortamında. |
-| `POST /api/customers` | Müşteri oluşturur: `firstName`, `lastName`, `email`. |
-| `GET /api/customers` | Müşterileri en yeniden eskiye listeler: `page`, `pageSize`. |
-| `GET /api/customers/{id}` | Müşteriyi getirir. |
+| `POST /api/auth/register` | Yeni müşteri kaydı oluşturur ve oturum açar (`firstName`, `lastName`, `email`, `password`). |
+| `POST /api/auth/login` | E-posta ve şifreyle cookie oturumu açar (`novabank.session`). |
+| `POST /api/auth/logout` | Oturumu kapatır (`204`). |
+| `GET /api/auth/me` | Oturumdaki kullanıcı bilgilerini döner. |
+| `POST /api/customers` | Müşteri oluşturur (`Staff`): `firstName`, `lastName`, `email`. |
+| `GET /api/customers` | Müşterileri en yeniden eskiye listeler (`Staff`): `page`, `pageSize`. |
+| `GET /api/customers/{id}` | Müşteriyi getirir (müşteri yalnızca kendini görebilir). |
 | `POST /api/customers/{customerId}/accounts` | Hesap açar: `currency` = `TRY`, `USD` veya `EUR`. |
 | `GET /api/customers/{customerId}/accounts` | Müşterinin hesaplarını listeler. |
 | `GET /api/accounts/{id}` | Hesabı getirir. |
 | `POST /api/accounts/{id}/close` | Hesabı kapatır; bakiye 0 olmalıdır, geri açılamaz. |
-| `POST /api/accounts/{id}/deposit` | Para yatırır: `amount` (0'dan büyük, en çok 1.000.000, en çok 2 ondalık). |
-| `POST /api/accounts/{id}/withdraw` | Para çeker: `amount`. |
+| `POST /api/accounts/{id}/deposit` | Para yatırır (`Staff`, zorunlu `Idempotency-Key`): `amount` (0'dan büyük, en çok 1.000.000, en çok 2 ondalık). |
+| `POST /api/accounts/{id}/withdraw` | Para çeker (zorunlu `Idempotency-Key`): `amount`. |
+| `POST /api/accounts/{id}/transfers` | Aynı para biriminde IBAN'a havale yapar (zorunlu `Idempotency-Key`): `toIban`, `amount`, isteğe bağlı `description` (en çok 140 karakter). |
 | `GET /api/accounts/{id}/transactions` | Hareketleri en yeniden eskiye listeler: `page` (1), `pageSize` (20, en çok 100). |
+
+`GET`, `HEAD` ve `OPTIONS` dışındaki tüm isteklerde CSRF koruması için `X-NovaBank-Csrf: 1` başlığı zorunludur.
 
 ## Cevap ve hata biçimi
 
@@ -88,10 +97,20 @@ Tutarlar Türkçe yazılır (`1.250,50`). Para isteğinin cevabı gelmezse ekran
 | `7000` | 400 | Doğrulama hatası |
 | `7232` | 404 | Müşteri bulunamadı |
 | `7233` | 409 | E-posta kayıtlı |
+| `7234` | 401 | E-posta veya şifre hatalı |
+| `7235` | 429 | Çok fazla deneme (rate limit) |
+| `7236` | 401 | Oturum açmanız gerekiyor |
+| `7237` | 403 | Bu işlem için yetkiniz yok |
+| `7238` | 403 | CSRF doğrulaması başarısız |
 | `7555` | 409 | Bakiye yetersiz |
 | `7556` | 409 | Hesap kapalı |
 | `7557` | 404 | Hesap bulunamadı |
 | `7558` | 409 | Bakiyesi olan hesap kapatılamaz |
+| `7559` | 409 | Hesap bakiyesi üst sınırı aşılır |
+| `7560` | 404 | Alıcı hesap bulunamadı |
+| `7561` | 400 | Aynı hesaba havale yapılamaz |
+| `7562` | 409 | Hesapların para birimi farklı |
+| `7563` | 422 | `Idempotency-Key` farklı bir istekte kullanılmış |
 | `9000` | 500 | Beklenmeyen hata |
 
 IBAN'lar kurgusal `99999` banka koduyla üretilir; gerçek bir bankaya ait değildir.
@@ -106,7 +125,7 @@ await validator.ValidateAndThrowAsync(request, cancellationToken);
 
 Hesabın bakiyesi ve hareket kaydı tek veritabanı işleminde yazılır. Hesabı değiştiren her işlem `IUnitOfWork.BeginAsync` ile başlar ve hesabı `FindForUpdateAsync` ile kilitleyerek okur; aynı hesaba aynı anda gelen istekler sırayla çalışır. `account_transactions` satırları değiştirilemez ve silinemez (veritabanı tetikleyicisi).
 
-Tekrar isteği koruması henüz yoktur: istemci aynı isteği iki kez gönderirse iki hareket oluşur.
+Tekrar isteği koruması `Idempotency-Key` başlığıyla sağlanır (yatırma, çekme ve havalede zorunludur). Aynı anahtar ve aynı gövdeyle gelen tekrar isteklerde işlem ikinci kez yapılmaz, kayıtlı cevap `Idempotent-Replayed: true` başlığıyla döner. Anahtarlar kullanıcı bazında ayrılır.
 
 ## Loglama
 

@@ -9,6 +9,7 @@ public sealed class TransactionService(
     ITransactionRepository transactions,
     IUnitOfWork unitOfWork,
     IdempotencyGuard idempotency,
+    AccessPolicy access,
     TimeProvider timeProvider)
 {
     public Task<IdempotentResult<TransactionDto>> DepositAsync(
@@ -34,10 +35,8 @@ public sealed class TransactionService(
     public async Task<PagedResult<TransactionDto>> ListAsync(
         Guid accountId, PageRequest request, CancellationToken cancellationToken)
     {
-        if (await accounts.FindAsync(accountId, cancellationToken) is null)
-        {
-            throw AccountErrors.NotFound();
-        }
+        var account = await accounts.FindAsync(accountId, cancellationToken) ?? throw AccountErrors.NotFound();
+        access.EnsureCanAccessAccount(account);
 
         var items = await transactions.ListAsync(
             accountId, request.GetSkip(), request.PageSize, cancellationToken);
@@ -66,6 +65,7 @@ public sealed class TransactionService(
         // Satır kilitlenir: aynı hesaptaki diğer işlemler bu iş bitene kadar bekler ve güncel bakiyeyi görür.
         var account = await accounts.FindForUpdateAsync(accountId, cancellationToken)
             ?? throw AccountErrors.NotFound();
+        access.EnsureCanAccessAccount(account);
 
         if (account.Status == AccountStatus.Closed)
         {

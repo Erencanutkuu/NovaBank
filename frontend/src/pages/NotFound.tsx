@@ -13,7 +13,7 @@ export function NotFound({ title }: { title: string }) {
             <p>Adres hatalı olabilir ya da kayıt hiç oluşturulmamış olabilir.</p>
           </div>
           <Link to="/" className="button button-accent">
-            Müşterilere dön
+            Ana sayfaya dön
           </Link>
         </div>
       </div>

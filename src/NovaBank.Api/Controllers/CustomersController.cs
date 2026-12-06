@@ -1,5 +1,7 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NovaBank.Api.Auth;
 using NovaBank.Api.Contracts.Responses;
 using NovaBank.Application.Common;
 using NovaBank.Application.Customers;
@@ -13,6 +15,7 @@ public sealed class CustomersController(
     IValidator<PageRequest> pageValidator) : ApiControllerBase
 {
     [HttpPost]
+    [Authorize(Roles = AuthExtensions.StaffRole)]
     [ProducesResponseType<ApiResponse<CustomerDto>>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -25,8 +28,9 @@ public sealed class CustomersController(
         return CreatedResponse(nameof(Get), new { id = customer.Id }, customer, "Müşteri oluşturuldu.");
     }
 
-    // Login gelince yetkiye bağlanmalı: tüm müşterilerin kişisel verisini listeler.
+    // Tüm müşterilerin kişisel verisini listeler: yalnız personel.
     [HttpGet]
+    [Authorize(Roles = AuthExtensions.StaffRole)]
     [ProducesResponseType<ApiResponse<PagedResult<CustomerDto>>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> List([FromQuery] PageRequest request, CancellationToken cancellationToken)

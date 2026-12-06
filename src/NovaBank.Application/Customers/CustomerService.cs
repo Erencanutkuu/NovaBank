@@ -3,7 +3,7 @@ using NovaBank.Domain.Customers;
 
 namespace NovaBank.Application.Customers;
 
-public sealed class CustomerService(ICustomerRepository customers, TimeProvider timeProvider)
+public sealed class CustomerService(ICustomerRepository customers, AccessPolicy access, TimeProvider timeProvider)
 {
     public async Task<CustomerDto> CreateAsync(CreateCustomerRequest request, CancellationToken cancellationToken)
     {
@@ -23,6 +23,8 @@ public sealed class CustomerService(ICustomerRepository customers, TimeProvider 
 
     public async Task<CustomerDto> GetAsync(Guid id, CancellationToken cancellationToken)
     {
+        access.EnsureCanAccessCustomer(id);
+
         var customer = await customers.FindAsync(id, cancellationToken) ?? throw CustomerErrors.NotFound();
 
         return CustomerDto.From(customer);

@@ -5,7 +5,8 @@ namespace NovaBank.Infrastructure.Persistence.Configurations;
 
 public sealed class IdempotencyRecordConfiguration : IEntityTypeConfiguration<IdempotencyRecord>
 {
-    public const int MaxKeyLength = 100;
+    // Saklanan anahtar "{kullanıcıId:N}:{istemci anahtarı}": 32 + 1 + 100 karakter.
+    public const int MaxKeyLength = 140;
 
     public void Configure(EntityTypeBuilder<IdempotencyRecord> builder)
     {

@@ -6,6 +6,7 @@ public interface IAccountRepository
 {
     Task AddAsync(Account account, CancellationToken cancellationToken);
 
+    // Yalnız okumak içindir; hesabı değiştirecek işlem FindForUpdateAsync kullanır.
     Task<Account?> FindAsync(Guid id, CancellationToken cancellationToken);
 
     // Kilitlemeden okur; havalede alıcının Id'sini bulmak için.

@@ -10,6 +10,7 @@ public sealed class TransferService(
     ITransactionRepository transactions,
     IUnitOfWork unitOfWork,
     IdempotencyGuard idempotency,
+    AccessPolicy access,
     TimeProvider timeProvider)
 {
     // Gönderenin hareketini döner.
@@ -27,6 +28,11 @@ public sealed class TransferService(
         {
             return replay;
         }
+
+        // Önce gönderen hesap ve yetki: müşteri başkasının hesabından gönderemez ve o hesap hakkında
+        // (alıcı yok, aynı hesap gibi) hiçbir bilgi alamaz. Hesabın sahibi değişmediği için kilit gerekmez.
+        var sender = await accounts.FindAsync(fromAccountId, cancellationToken) ?? throw AccountErrors.NotFound();
+        access.EnsureCanAccessAccount(sender);
 
         var recipientId = (await accounts.FindByIbanAsync(toIban, cancellationToken))?.Id;
         var (from, to) = await LockAsync(fromAccountId, recipientId, cancellationToken);
@@ -73,8 +79,6 @@ public sealed class TransferService(
     {
         if (toId is null)
         {
-            // Alıcı yoksa yine de önce gönderenin varlığı bildirilir (404 7557 önceliklidir).
-            _ = await accounts.FindAsync(fromId, cancellationToken) ?? throw AccountErrors.NotFound();
             throw TransferErrors.RecipientNotFound();
         }
 

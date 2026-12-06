@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NovaBank.Application.Accounts;
+using NovaBank.Application.Auth;
 using NovaBank.Application.Common;
 using NovaBank.Application.Customers;
 using NovaBank.Application.Transactions;
@@ -22,6 +23,8 @@ public static class DependencyInjection
         services.AddScoped<TransactionService>();
         services.AddScoped<IdempotencyGuard>();
         services.AddScoped<TransferService>();
+        services.AddScoped<AuthService>();
+        services.AddScoped<AccessPolicy>();
 
         return services;
     }

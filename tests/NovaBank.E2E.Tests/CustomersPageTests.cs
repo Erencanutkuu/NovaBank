@@ -126,7 +126,7 @@ public sealed class CustomersPageTests(AppFixture app) : PageTest(app)
         await Page.GotoAsync(path);
 
         await Expect(Page.GetByText(message)).ToBeVisibleAsync();
-        await Page.GetByRole(AriaRole.Link, new() { Name = "Müşterilere dön" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Ana sayfaya dön" }).ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Müşteriler");
     }
 
