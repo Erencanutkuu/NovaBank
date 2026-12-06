@@ -108,4 +108,57 @@ public sealed class UserTests
         Assert.Equal(0, user.FailedLoginCount);
         Assert.Null(user.LockedUntil);
     }
+
+    [Fact]
+    public void Create_GeneratesNonEmptySecurityStamp()
+    {
+        var first = User.CreateStaff("a@b.c", "hash", Now);
+        var second = User.CreateCustomer(Guid.NewGuid(), "c@d.e", "hash", Now);
+
+        Assert.NotEqual(Guid.Empty, first.SecurityStamp);
+        Assert.NotEqual(Guid.Empty, second.SecurityStamp);
+        Assert.NotEqual(first.SecurityStamp, second.SecurityStamp);
+    }
+
+    [Fact]
+    public void ChangePassword_UpdatesHashRotatesStampAndClearsLockout()
+    {
+        var user = User.CreateStaff("a@b.c", "old-hash", Now);
+        for (var i = 0; i < User.MaxFailedLogins; i++)
+        {
+            user.RecordFailedLogin(Now);
+        }
+
+        var originalStamp = user.SecurityStamp;
+
+        user.ChangePassword("new-hash");
+
+        Assert.Equal("new-hash", user.PasswordHash);
+        Assert.NotEqual(originalStamp, user.SecurityStamp);
+        Assert.NotEqual(Guid.Empty, user.SecurityStamp);
+        Assert.Equal(0, user.FailedLoginCount);
+        Assert.Null(user.LockedUntil);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ChangePassword_WithEmptyHash_Throws(string hash)
+    {
+        var user = User.CreateStaff("a@b.c", "old-hash", Now);
+
+        Assert.Throws<ArgumentException>(() => user.ChangePassword(hash));
+    }
+
+    [Fact]
+    public void RotateSecurityStamp_AssignsNewNonEmptyStamp()
+    {
+        var user = User.CreateStaff("a@b.c", "hash", Now);
+        var originalStamp = user.SecurityStamp;
+
+        user.RotateSecurityStamp();
+
+        Assert.NotEqual(originalStamp, user.SecurityStamp);
+        Assert.NotEqual(Guid.Empty, user.SecurityStamp);
+    }
 }

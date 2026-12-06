@@ -1,5 +1,7 @@
+using FluentValidation;
 using NovaBank.Application.Auth;
 using NovaBank.Application.Common;
+using NovaBank.Application.Constants;
 using NovaBank.Application.Customers;
 using NovaBank.Application.Exceptions;
 using NovaBank.Application.Users;
@@ -80,14 +82,79 @@ public sealed class AuthServiceTests
         Assert.Empty(audit.FailedLogins);
     }
 
-    private static AuthService CreateService(FakeUserRepository users, FakeAuthAuditLogger? audit = null) =>
+    [Fact]
+    public async Task ChangePassword_UpdatesPasswordRotatesStampAndReturnsSession()
+    {
+        var user = User.CreateStaff("staff@novabank.local", "hash:eski-sifre-123", Now);
+        var originalStamp = user.SecurityStamp;
+        var users = new FakeUserRepository { Existing = user };
+        var service = CreateService(users, currentUserId: user.Id);
+
+        var session = await service.ChangePasswordAsync(
+            new ChangePasswordRequest("eski-sifre-123", "yeni-sifre-456"), CancellationToken.None);
+
+        Assert.Equal("hash:yeni-sifre-456", user.PasswordHash);
+        Assert.NotEqual(originalStamp, user.SecurityStamp);
+        Assert.Equal(user.SecurityStamp, session.SecurityStamp);
+        Assert.Equal(user.Id, session.Me.Id);
+    }
+
+    [Fact]
+    public async Task ChangePassword_WrongCurrentPassword_ThrowsInvalidCurrentPassword()
+    {
+        var user = User.CreateStaff("staff@novabank.local", "hash:eski-sifre-123", Now);
+        var originalStamp = user.SecurityStamp;
+        var users = new FakeUserRepository { Existing = user };
+        var service = CreateService(users, currentUserId: user.Id);
+
+        var error = await Assert.ThrowsAsync<BusinessException>(() =>
+            service.ChangePasswordAsync(new ChangePasswordRequest("yanlis-sifre", "yeni-sifre-456"), CancellationToken.None));
+
+        Assert.Equal(ErrorCodes.InvalidCurrentPassword, error.ErrorCode);
+        Assert.Equal("hash:eski-sifre-123", user.PasswordHash);
+        Assert.Equal(originalStamp, user.SecurityStamp);
+    }
+
+    [Fact]
+    public async Task ChangePassword_SameAsEmail_ThrowsValidationException()
+    {
+        var user = User.CreateStaff("staff@novabank.local", "hash:eski-sifre-123", Now);
+        var users = new FakeUserRepository { Existing = user };
+        var service = CreateService(users, currentUserId: user.Id);
+
+        var error = await Assert.ThrowsAsync<ValidationException>(() =>
+            service.ChangePasswordAsync(new ChangePasswordRequest("eski-sifre-123", "STAFF@novabank.local"), CancellationToken.None));
+
+        Assert.Contains(error.Errors, x => x.PropertyName == "NewPassword");
+    }
+
+    [Fact]
+    public async Task RevokeSession_InvalidatesOldStamp()
+    {
+        var user = User.CreateStaff("staff@novabank.local", "hash:eski-sifre-123", Now);
+        var oldStamp = user.SecurityStamp;
+        var users = new FakeUserRepository { Existing = user };
+        var service = CreateService(users, currentUserId: user.Id);
+
+        Assert.True(await service.IsSecurityStampValidAsync(user.Id, oldStamp, CancellationToken.None));
+
+        await service.RevokeSessionAsync(user.Id, CancellationToken.None);
+
+        Assert.False(await service.IsSecurityStampValidAsync(user.Id, oldStamp, CancellationToken.None));
+        Assert.True(await service.IsSecurityStampValidAsync(user.Id, user.SecurityStamp, CancellationToken.None));
+    }
+
+    private static AuthService CreateService(
+        FakeUserRepository users,
+        FakeAuthAuditLogger? audit = null,
+        Guid? currentUserId = null) =>
         new(
             users,
             new FakeCustomerRepository(),
             new FakePasswordHasher(),
             new FakeUnitOfWork(),
             new FakeTimeProvider(Now),
-            new FakeCurrentUser(),
+            new FakeCurrentUser(currentUserId ?? Guid.Empty),
             audit ?? new FakeAuthAuditLogger());
 
     private sealed class FakeAuthAuditLogger : IAuthAuditLogger
@@ -110,8 +177,14 @@ public sealed class AuthServiceTests
         public Task<User?> FindByEmailForUpdateAsync(string normalizedEmail, CancellationToken cancellationToken) =>
             Task.FromResult(Existing?.Email == normalizedEmail ? Existing : null);
 
+        public Task<User?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
+            Task.FromResult(Existing?.Id == id ? Existing : null);
+
         public Task<User?> FindAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(Existing?.Id == id ? Existing : null);
+
+        public Task<Guid?> FindSecurityStampAsync(Guid id, CancellationToken cancellationToken) =>
+            Task.FromResult(Existing?.Id == id ? (Guid?)Existing.SecurityStamp : null);
 
         public Task AddAsync(User user, CancellationToken cancellationToken)
         {
@@ -160,9 +233,9 @@ public sealed class AuthServiceTests
         public override DateTimeOffset GetUtcNow() => now;
     }
 
-    private sealed class FakeCurrentUser : ICurrentUser
+    private sealed class FakeCurrentUser(Guid userId) : ICurrentUser
     {
-        public Guid UserId => Guid.Empty;
+        public Guid UserId => userId;
         public UserRole Role => UserRole.Staff;
         public Guid? CustomerId => null;
         public bool IsStaff => true;

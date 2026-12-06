@@ -47,3 +47,6 @@ export const register = (body: { firstName: string; lastName: string; email: str
   request<Me>('/auth/register', { method: 'POST', body })
 
 export const logout = () => request<void>('/auth/logout', { method: 'POST' })
+
+export const changePassword = (body: { currentPassword: string; newPassword: string }) =>
+  request<Me>('/auth/change-password', { method: 'POST', body })

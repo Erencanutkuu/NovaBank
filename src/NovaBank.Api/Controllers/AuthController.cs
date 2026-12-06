@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -14,7 +15,8 @@ namespace NovaBank.Api.Controllers;
 public sealed class AuthController(
     AuthService auth,
     IValidator<RegisterRequest> registerValidator,
-    IValidator<LoginRequest> loginValidator) : ApiControllerBase
+    IValidator<LoginRequest> loginValidator,
+    IValidator<ChangePasswordRequest> changePasswordValidator) : ApiControllerBase
 {
     [HttpPost("register")]
     [AllowAnonymous]
@@ -27,10 +29,10 @@ public sealed class AuthController(
     {
         await registerValidator.ValidateAndThrowAsync(request, cancellationToken);
 
-        var me = await auth.RegisterAsync(request, cancellationToken);
-        await HttpContext.SignInAsync(me);
+        var session = await auth.RegisterAsync(request, cancellationToken);
+        await HttpContext.SignInAsync(session);
 
-        return CreatedResponse(nameof(Me), null, me, "Kayıt tamamlandı.");
+        return CreatedResponse(nameof(Me), null, session.Me, "Kayıt tamamlandı.");
     }
 
     [HttpPost("login")]
@@ -44,20 +46,42 @@ public sealed class AuthController(
     {
         await loginValidator.ValidateAndThrowAsync(request, cancellationToken);
 
-        var me = await auth.LoginAsync(request, cancellationToken);
-        await HttpContext.SignInAsync(me);
+        var session = await auth.LoginAsync(request, cancellationToken);
+        await HttpContext.SignInAsync(session);
 
-        return OkResponse(me, "Giriş yapıldı.");
+        return OkResponse(session.Me, "Giriş yapıldı.");
     }
 
-    // Oturum yoksa da başarılıdır: çıkış her durumda cookie'yi siler.
+    // Oturum yoksa da başarılıdır: çıkış cookie'yi siler, oturum açıksa sunucudaki security_stamp'i de yeniler.
     [HttpPost("logout")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Logout()
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
+        if (User.Identity?.IsAuthenticated == true &&
+            Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            await auth.RevokeSessionAsync(userId, cancellationToken);
+        }
+
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return NoContent();
+    }
+
+    [HttpPost("change-password")]
+    [EnableRateLimiting(AuthExtensions.AuthRateLimitPolicy)]
+    [ProducesResponseType<ApiResponse<MeDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        await changePasswordValidator.ValidateAndThrowAsync(request, cancellationToken);
+
+        var session = await auth.ChangePasswordAsync(request, cancellationToken);
+        await HttpContext.SignInAsync(session);
+
+        return OkResponse(session.Me, "Şifre değiştirildi.");
     }
 
     [HttpGet("me")]

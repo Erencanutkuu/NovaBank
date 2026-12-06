@@ -14,6 +14,7 @@ public sealed class User
     public string PasswordHash { get; private set; } = null!;
     public UserRole Role { get; private set; }
     public Guid? CustomerId { get; private set; } // Yalnız müşteri kullanıcısında dolu.
+    public Guid SecurityStamp { get; private set; } // Çıkışta ve şifre değişiminde yenilenir; eski cookie'leri geçersiz kılar.
     public int FailedLoginCount { get; private set; }
     public DateTimeOffset? LockedUntil { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -44,6 +45,7 @@ public sealed class User
             PasswordHash = passwordHash,
             Role = role,
             CustomerId = customerId,
+            SecurityStamp = Guid.NewGuid(),
             CreatedAt = now
         };
     }
@@ -74,4 +76,17 @@ public sealed class User
         FailedLoginCount = 0;
         LockedUntil = null;
     }
+
+    // Şifre değiştiğinde tüm eski oturumlar düşer ve varsa kilit sayacı temizlenir.
+    public void ChangePassword(string newPasswordHash)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newPasswordHash);
+
+        PasswordHash = newPasswordHash;
+        FailedLoginCount = 0;
+        LockedUntil = null;
+        RotateSecurityStamp();
+    }
+
+    public void RotateSecurityStamp() => SecurityStamp = Guid.NewGuid();
 }

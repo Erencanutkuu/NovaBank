@@ -265,4 +265,58 @@ public sealed class AuthTests(DatabaseApiFixture api) : IClassFixture<DatabaseAp
             Assert.True(hash.Length > 40);
         });
     }
+
+    [Fact]
+    public async Task Logout_RevokesStolenCookieOnServer()
+    {
+        var email = NewEmail();
+        var client = api.CreateAnonymousClient();
+        var register = await RegisterAsync(client, email);
+        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
+
+        var stolenCookie = register.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/auth/logout", null)).StatusCode);
+
+        var replayClient = api.CreateAnonymousClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+        request.Headers.Add("Cookie", stolenCookie);
+
+        await (await replayClient.SendAsync(request)).AssertProblemAsync(401, "7236");
+    }
+
+    [Fact]
+    public async Task ChangePassword_UpdatesPasswordAndInvalidatesOtherSessions()
+    {
+        var email = NewEmail();
+        var firstClient = api.CreateAnonymousClient();
+        Assert.Equal(HttpStatusCode.Created, (await RegisterAsync(firstClient, email)).StatusCode);
+
+        var secondClient = api.CreateAnonymousClient();
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(secondClient, email, Password)).StatusCode);
+
+        const string newPassword = "yeni-guclu-sifre-987";
+        var change = await firstClient.PostJsonAsync("/api/auth/change-password",
+            JsonSerializer.Serialize(new { currentPassword = Password, newPassword }));
+        Assert.Equal(HttpStatusCode.OK, change.StatusCode);
+
+        // Şifreyi değiştiren tarayıcının yeni cookie'si geçerli kalır; diğer oturum düşer.
+        Assert.Equal(HttpStatusCode.OK, (await firstClient.GetAsync("/api/auth/me")).StatusCode);
+        await (await secondClient.GetAsync("/api/auth/me")).AssertProblemAsync(401, "7236");
+
+        var fresh = api.CreateAnonymousClient();
+        await (await LoginAsync(fresh, email, Password)).AssertProblemAsync(401, "7234");
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(fresh, email, newPassword)).StatusCode);
+    }
+
+    [Fact]
+    public async Task ChangePassword_WrongCurrentPassword_Returns400()
+    {
+        var (client, _, _) = await api.RegisterCustomerAsync();
+
+        var response = await client.PostJsonAsync("/api/auth/change-password",
+            JsonSerializer.Serialize(new { currentPassword = "yanlis-mevcut-sifre", newPassword = "yeni-guclu-sifre-987" }));
+
+        await response.AssertProblemAsync(400, "7239");
+    }
 }

@@ -16,6 +16,7 @@ public static class AuthExtensions
     public const string CsrfHeader = "X-NovaBank-Csrf";
     public const string AuthRateLimitPolicy = "auth";
     public const string StaffRole = nameof(UserRole.Staff);
+    public const string SecurityStampClaim = "security_stamp";
 
     public static IServiceCollection AddApiAuth(
         this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
@@ -49,6 +50,28 @@ public static class AuthExtensions
                 options.Events.OnRedirectToAccessDenied = context => ApiProblem.WriteAsync(
                     context.HttpContext, StatusCodes.Status403Forbidden, ErrorCodes.Forbidden,
                     "Bu işlem için yetkiniz yok.");
+
+                // Her istekte cookie'deki security_stamp veritabanıyla karşılaştırılır:
+                // çıkış veya şifre değişimi sonrası eski/çalınmış cookie'ler sunucuda reddedilir.
+                options.Events.OnValidatePrincipal = async context =>
+                {
+                    var userIdText = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                    var stampText = context.Principal?.FindFirstValue(SecurityStampClaim);
+
+                    if (!Guid.TryParse(userIdText, out var userId) || !Guid.TryParse(stampText, out var stamp))
+                    {
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                        return;
+                    }
+
+                    var auth = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
+                    if (!await auth.IsSecurityStampValidAsync(userId, stamp, context.HttpContext.RequestAborted))
+                    {
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    }
+                };
             });
 
         // Varsayılan politika: oturum açmış kullanıcı. Program'da tüm controller'lara uygulanır.
@@ -113,12 +136,14 @@ public static class AuthExtensions
             .EnsureBootstrapStaffAsync(email, password, app.Environment.IsDevelopment(), CancellationToken.None);
     }
 
-    public static Task SignInAsync(this HttpContext context, MeDto me)
+    public static Task SignInAsync(this HttpContext context, AuthSession session)
     {
+        var me = session.Me;
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, me.Id.ToString()),
-            new(ClaimTypes.Role, me.Role)
+            new(ClaimTypes.Role, me.Role),
+            new(SecurityStampClaim, session.SecurityStamp.ToString("N"))
         };
 
         if (me.CustomerId is { } customerId)

@@ -1,3 +1,5 @@
+using FluentValidation;
+using FluentValidation.Results;
 using NovaBank.Application.Common;
 using NovaBank.Application.Customers;
 using NovaBank.Application.Users;
@@ -24,7 +26,7 @@ public sealed class AuthService(
     private string DummyHash => _dummyHash ??= passwordHasher.Hash("NovaBank-olmayan-kullanici");
 
     // Müşteri kaydı ve kullanıcı birlikte oluşur: ya ikisi de yazılır ya hiçbiri.
-    public async Task<MeDto> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
+    public async Task<AuthSession> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
         var email = Customer.NormalizeEmail(request.Email);
 
@@ -47,10 +49,10 @@ public sealed class AuthService(
 
         await work.CommitAsync(cancellationToken);
 
-        return MeDto.From(user, customer);
+        return new AuthSession(MeDto.From(user, customer), user.SecurityStamp);
     }
 
-    public async Task<MeDto> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    public async Task<AuthSession> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         var email = Customer.NormalizeEmail(request.Email!);
         var password = request.Password!;
@@ -83,7 +85,52 @@ public sealed class AuthService(
         user.RecordSuccessfulLogin();
         await work.CommitAsync(cancellationToken);
 
-        return await ToMeAsync(user, cancellationToken);
+        return new AuthSession(await ToMeAsync(user, cancellationToken), user.SecurityStamp);
+    }
+
+    // Şifre değiştiğinde SecurityStamp yenilenir; diğer cihazlardaki oturumlar anında düşer.
+    public async Task<AuthSession> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        await using var work = await unitOfWork.BeginAsync(cancellationToken);
+
+        var user = await users.FindForUpdateAsync(currentUser.UserId, cancellationToken)
+            ?? throw AuthErrors.Unauthenticated();
+
+        if (!passwordHasher.Verify(user.PasswordHash, request.CurrentPassword))
+        {
+            throw AuthErrors.InvalidCurrentPassword();
+        }
+
+        if (Customer.NormalizeEmail(request.NewPassword) == user.Email)
+        {
+            throw new ValidationException([new ValidationFailure("NewPassword", "Şifre e-posta adresiyle aynı olamaz.")]);
+        }
+
+        user.ChangePassword(passwordHasher.Hash(request.NewPassword));
+        await work.CommitAsync(cancellationToken);
+
+        return new AuthSession(await ToMeAsync(user, cancellationToken), user.SecurityStamp);
+    }
+
+    // Sunucu taraflı çıkış: SecurityStamp yenilendiği için çalınmış eski cookie artık geçersizdir.
+    public async Task RevokeSessionAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var work = await unitOfWork.BeginAsync(cancellationToken);
+
+        var user = await users.FindForUpdateAsync(userId, cancellationToken);
+        if (user is null)
+        {
+            return;
+        }
+
+        user.RotateSecurityStamp();
+        await work.CommitAsync(cancellationToken);
+    }
+
+    public async Task<bool> IsSecurityStampValidAsync(Guid userId, Guid securityStamp, CancellationToken cancellationToken)
+    {
+        var current = await users.FindSecurityStampAsync(userId, cancellationToken);
+        return current is { } value && value == securityStamp;
     }
 
     public async Task<MeDto> GetMeAsync(CancellationToken cancellationToken)

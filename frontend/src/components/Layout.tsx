@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/AuthProvider.tsx'
 import { initials } from '../format.ts'
+import { ChangePasswordDialog } from './ChangePasswordDialog.tsx'
 import { Icon, Star } from './Icon.tsx'
 
 export function Layout() {
   const { me, logout } = useAuth()
+  const [changingPassword, setChangingPassword] = useState(false)
   const staff = me?.role === 'Staff'
   const name = me?.firstName ? `${me.firstName} ${me.lastName ?? ''}`.trim() : me?.email
 
@@ -35,6 +38,13 @@ export function Layout() {
                     {staff ? 'Personel' : 'Müşteri'}
                   </span>
                 </span>
+                <button
+                  type="button"
+                  className="icon-button topbar-logout"
+                  onClick={() => setChangingPassword(true)}
+                >
+                  <span className="topbar-logout-text">Şifre değiştir</span>
+                </button>
                 <button type="button" className="icon-button topbar-logout" onClick={() => void logout()}>
                   <Icon name="logout" />
                   <span className="topbar-logout-text">Çıkış yap</span>
@@ -45,6 +55,7 @@ export function Layout() {
         </div>
       </header>
       <Outlet />
+      {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
       <footer className="container footer">NovaBank bir öğrenme projesidir; gerçek para ve gerçek IBAN içermez.</footer>
     </div>
   )

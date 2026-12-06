@@ -22,6 +22,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.PasswordHash).HasColumnName("password_hash");
         builder.Property(x => x.Role).HasColumnName("role").HasMaxLength(20).HasConversion<string>();
         builder.Property(x => x.CustomerId).HasColumnName("customer_id");
+        builder.Property(x => x.SecurityStamp).HasColumnName("security_stamp");
         builder.Property(x => x.FailedLoginCount).HasColumnName("failed_login_count");
         builder.Property(x => x.LockedUntil).HasColumnName("locked_until");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");

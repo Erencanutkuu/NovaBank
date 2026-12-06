@@ -11,4 +11,7 @@ public static class AuthErrors
 
     public static BusinessException Unauthenticated() =>
         new(ErrorCodes.Unauthenticated, "Oturum açmanız gerekiyor.");
+
+    public static BusinessException InvalidCurrentPassword() =>
+        new(ErrorCodes.InvalidCurrentPassword, "Mevcut şifre hatalı.");
 }

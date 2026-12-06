@@ -19,7 +19,7 @@ API, Application ve Infrastructure projelerine referans verir. PostgreSQL erişi
 
 **Migration**, C# modelindeki şema değişikliklerini veritabanına uygulayan sürümlü bir dosyadır. `Up` değişikliği uygular, `Down` geri alır. Migration oluşturmak dosya üretir; `database update` bu dosyaları veritabanında çalıştırır.
 
-İlk migration `InitialCreate`, `src/NovaBank.Infrastructure/Persistence/Migrations` altındadır. O sırada entity olmadığı için `Up` ve `Down` boştur. `AddCustomersAndAccounts` (`customers`, `accounts`), `AddAccountTransactions` (`account_transactions`), `AddAccountBalanceLimit` (bakiye üst sınırı), `AddTransfersAndIdempotency` (havale alanları ve `idempotency_keys`) ve `AddUsers` (`users` tablosu) sırayla eklenmiştir.
+İlk migration `InitialCreate`, `src/NovaBank.Infrastructure/Persistence/Migrations` altındadır. O sırada entity olmadığı için `Up` ve `Down` boştur. `AddCustomersAndAccounts` (`customers`, `accounts`), `AddAccountTransactions` (`account_transactions`), `AddAccountBalanceLimit` (bakiye üst sınırı), `AddTransfersAndIdempotency` (havale alanları ve `idempotency_keys`), `AddUsers` (`users` tablosu) ve `AddUserSecurityStamp` (`security_stamp` sütunu) sırayla eklenmiştir.
 
 ## Yerel kurulum
 
@@ -70,7 +70,8 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `/swagger/index.html` | Yalnızca Development ortamında. |
 | `POST /api/auth/register` | Yeni müşteri kaydı oluşturur ve oturum açar (`firstName`, `lastName`, `email`, `password`). |
 | `POST /api/auth/login` | E-posta ve şifreyle cookie oturumu açar (`novabank.session`). |
-| `POST /api/auth/logout` | Oturumu kapatır (`204`). |
+| `POST /api/auth/logout` | Oturumu kapatır ve sunucudaki `security_stamp`'i yenileyerek eski cookie'leri geçersiz kılar (`204`). |
+| `POST /api/auth/change-password` | Şifreyi günceller (`currentPassword`, `newPassword`), diğer oturumları düşürür ve mevcut oturumu yeniler. |
 | `GET /api/auth/me` | Oturumdaki kullanıcı bilgilerini döner. |
 | `POST /api/customers` | Müşteri oluşturur (`Staff`): `firstName`, `lastName`, `email`. |
 | `GET /api/customers` | Müşterileri en yeniden eskiye listeler (`Staff`): `page`, `pageSize`. |
@@ -102,6 +103,7 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `7236` | 401 | Oturum açmanız gerekiyor |
 | `7237` | 403 | Bu işlem için yetkiniz yok |
 | `7238` | 403 | CSRF doğrulaması başarısız |
+| `7239` | 400 | Mevcut şifre hatalı |
 | `7555` | 409 | Bakiye yetersiz |
 | `7556` | 409 | Hesap kapalı |
 | `7557` | 404 | Hesap bulunamadı |
