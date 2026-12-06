@@ -12,6 +12,9 @@ public interface IIdempotencyStore
 
     // Başarılı cevabı anahtara yazar.
     Task CompleteAsync(string key, string responseJson, CancellationToken cancellationToken);
+
+    // Saklama süresi dolmuş kayıtları tek sorguda siler ve silinen satır sayısını döner.
+    Task<int> DeleteExpiredAsync(DateTimeOffset olderThan, CancellationToken cancellationToken);
 }
 
 public sealed record IdempotencyEntry(string RequestHash, string? ResponseJson);

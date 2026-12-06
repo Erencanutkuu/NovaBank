@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { listTransactions, TRANSACTIONS_PAGE_SIZE } from '../api/novabank.ts'
-import type { Account } from '../api/types.ts'
+import { listTransactions, TRANSACTIONS_PAGE_SIZE, transactionsExportUrl } from '../api/novabank.ts'
+import type { Account, Transaction } from '../api/types.ts'
 import { useIsStaff } from '../auth/AuthProvider.tsx'
 import { formatDate, formatIban, formatMoney } from '../format.ts'
 import { useQuery } from '../hooks/useQuery.ts'
@@ -18,12 +18,21 @@ interface Props {
   onChanged: () => void // Hesap değişti ya da değişmiş olabilir: hesapları yeniden oku.
 }
 
+const TYPE_FILTERS: { value: Transaction['type'] | ''; label: string }[] = [
+  { value: '', label: 'Tümü' },
+  { value: 'Deposit', label: 'Yatırma' },
+  { value: 'Withdrawal', label: 'Çekme' },
+  { value: 'TransferOut', label: 'Giden havale' },
+  { value: 'TransferIn', label: 'Gelen havale' },
+]
+
 export function AccountDetail({ account, onChanged }: Props) {
   const [dialog, setDialog] = useState<'deposit' | 'withdraw' | 'transfer' | 'close' | null>(null)
   const [page, setPage] = useState(1)
+  const [typeFilter, setTypeFilter] = useState<Transaction['type'] | ''>('')
   const showToast = useToast()
-  const transactions = useQuery(`transactions:${account.id}:${page}`, (signal) =>
-    listTransactions(account.id, page, signal),
+  const transactions = useQuery(`transactions:${account.id}:${page}:${typeFilter}`, (signal) =>
+    listTransactions(account.id, page, signal, typeFilter),
   )
 
   const closed = account.status === 'Closed'
@@ -99,12 +108,43 @@ export function AccountDetail({ account, onChanged }: Props) {
         </div>
       </div>
 
-      <h3 className="section-title">Hareketler</h3>
+      <div className="section-head">
+        <h3 className="section-title">Hareketler</h3>
+        <div className="filter-pills" role="group" aria-label="İşlem türü filtresi">
+          {TYPE_FILTERS.map((option) => (
+            <button
+              key={option.value || 'all'}
+              type="button"
+              className={`filter-pill${typeFilter === option.value ? ' is-active' : ''}`}
+              aria-pressed={typeFilter === option.value}
+              onClick={() => {
+                setTypeFilter(option.value)
+                setPage(1)
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+          {transactions.data && transactions.data.totalCount > 0 && (
+            <a className="filter-pill" href={transactionsExportUrl(account.id, typeFilter)} download>
+              Ekstre indir (CSV)
+            </a>
+          )}
+        </div>
+      </div>
       {transactions.error && <LoadError error={transactions.error} onRetry={transactions.reload} />}
       {!transactions.data && !transactions.error && <SkeletonRows count={4} />}
       {transactions.data?.totalCount === 0 && (
-        <Empty title="Henüz hareket yok">
-          <p>{closed ? 'Bu hesap hareket görmeden kapatılmış.' : staff ? 'Para yatırınca burada görünecek.' : 'Hesaba para gelince burada görünecek.'}</p>
+        <Empty title={typeFilter ? 'Bu türde hareket yok' : 'Henüz hareket yok'}>
+          <p>
+            {typeFilter
+              ? 'Filtreyi değiştirerek tüm hareketleri görebilirsin.'
+              : closed
+                ? 'Bu hesap hareket görmeden kapatılmış.'
+                : staff
+                  ? 'Para yatırınca burada görünecek.'
+                  : 'Hesaba para gelince burada görünecek.'}
+          </p>
         </Empty>
       )}
       {transactions.data && transactions.data.items.length > 0 && (

@@ -1,4 +1,5 @@
 using NovaBank.Api.Auth;
+using NovaBank.Api.Background;
 using NovaBank.Api.ExceptionHandlers;
 using NovaBank.Api.Extensions;
 using NovaBank.Application;
@@ -15,9 +16,13 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApiHealthChecks();
 builder.Services.AddApiDocumentation(); // Swagger
 builder.Services.AddApiAuth(builder.Configuration, builder.Environment); // Oturum, yetki, CSRF, rate limit
+builder.Services.AddApiForwardedHeaders(builder.Configuration); // Güvenilen proxy'lerden gerçek istemci IP'si
+builder.Services.Configure<IdempotencyCleanupOptions>(builder.Configuration.GetSection(IdempotencyCleanupOptions.SectionName));
+builder.Services.AddHostedService<IdempotencyCleanupService>();
 var app = builder.Build();
 
-app.UseApiRequestLogging(); // En dışta: hata cevabının son status kodunu da görür.
+app.UseForwardedHeaders(); // En dışta: loglar ve rate limit gerçek istemci IP'sini görsün.
+app.UseApiRequestLogging(); // Hata cevabının son status kodunu da görür.
 app.UseExceptionHandler(); // Asıl yakalayan: yakalanmamış exception'ı GlobalExceptionHandler'a iletir.
 
 app.UseApiDocumentation(); // Swagger yalnızca Development'ta açılır.

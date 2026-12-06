@@ -11,6 +11,7 @@ public static class ErrorCodes
     public const string Unauthenticated = "7236";
     public const string Forbidden = "7237";
     public const string CsrfFailed = "7238";
+    public const string InvalidCurrentPassword = "7239";
     public const string InsufficientBalance = "7555";
     public const string AccountClosed = "7556";
     public const string AccountNotFound = "7557";

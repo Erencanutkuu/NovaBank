@@ -23,8 +23,28 @@ public sealed class UserRepository(NovaBankDbContext context) : IUserRepository
         return rows.SingleOrDefault();
     }
 
+    public async Task<User?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (context.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("FindForUpdateAsync için önce IUnitOfWork.BeginAsync çağrılmalıdır.");
+        }
+
+        var rows = await context.Users
+            .FromSql($"SELECT * FROM users WHERE id = {id} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+
+        return rows.SingleOrDefault();
+    }
+
     public Task<User?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public Task<Guid?> FindSecurityStampAsync(Guid id, CancellationToken cancellationToken) =>
+        context.Users.AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => (Guid?)x.SecurityStamp)
+            .FirstOrDefaultAsync(cancellationToken);
 
     public async Task AddAsync(User user, CancellationToken cancellationToken)
     {

@@ -19,7 +19,7 @@ API, Application ve Infrastructure projelerine referans verir. PostgreSQL erişi
 
 **Migration**, C# modelindeki şema değişikliklerini veritabanına uygulayan sürümlü bir dosyadır. `Up` değişikliği uygular, `Down` geri alır. Migration oluşturmak dosya üretir; `database update` bu dosyaları veritabanında çalıştırır.
 
-İlk migration `InitialCreate`, `src/NovaBank.Infrastructure/Persistence/Migrations` altındadır. O sırada entity olmadığı için `Up` ve `Down` boştur. `AddCustomersAndAccounts` (`customers`, `accounts`), `AddAccountTransactions` (`account_transactions`), `AddAccountBalanceLimit` (bakiye üst sınırı), `AddTransfersAndIdempotency` (havale alanları ve `idempotency_keys`) ve `AddUsers` (`users` tablosu) sırayla eklenmiştir.
+İlk migration `InitialCreate`, `src/NovaBank.Infrastructure/Persistence/Migrations` altındadır. O sırada entity olmadığı için `Up` ve `Down` boştur. `AddCustomersAndAccounts` (`customers`, `accounts`), `AddAccountTransactions` (`account_transactions`), `AddAccountBalanceLimit` (bakiye üst sınırı), `AddTransfersAndIdempotency` (havale alanları ve `idempotency_keys`), `AddUsers` (`users` tablosu), `AddUserSecurityStamp` (`security_stamp` sütunu) ve `AddIdempotencyKeyCreatedAtIndex` (`created_at` indeksi) sırayla eklenmiştir.
 
 ## Yerel kurulum
 
@@ -70,10 +70,11 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `/swagger/index.html` | Yalnızca Development ortamında. |
 | `POST /api/auth/register` | Yeni müşteri kaydı oluşturur ve oturum açar (`firstName`, `lastName`, `email`, `password`). |
 | `POST /api/auth/login` | E-posta ve şifreyle cookie oturumu açar (`novabank.session`). |
-| `POST /api/auth/logout` | Oturumu kapatır (`204`). |
+| `POST /api/auth/logout` | Oturumu kapatır ve sunucudaki `security_stamp`'i yenileyerek eski cookie'leri geçersiz kılar (`204`). |
+| `POST /api/auth/change-password` | Şifreyi günceller (`currentPassword`, `newPassword`), diğer oturumları düşürür ve mevcut oturumu yeniler. |
 | `GET /api/auth/me` | Oturumdaki kullanıcı bilgilerini döner. |
 | `POST /api/customers` | Müşteri oluşturur (`Staff`): `firstName`, `lastName`, `email`. |
-| `GET /api/customers` | Müşterileri en yeniden eskiye listeler (`Staff`): `page`, `pageSize`. |
+| `GET /api/customers` | Müşterileri en yeniden eskiye listeler (`Staff`): `page`, `pageSize`, isteğe bağlı `q` (ad, soyad veya e-posta araması). |
 | `GET /api/customers/{id}` | Müşteriyi getirir (müşteri yalnızca kendini görebilir). |
 | `POST /api/customers/{customerId}/accounts` | Hesap açar: `currency` = `TRY`, `USD` veya `EUR`. |
 | `GET /api/customers/{customerId}/accounts` | Müşterinin hesaplarını listeler. |
@@ -82,7 +83,8 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `POST /api/accounts/{id}/deposit` | Para yatırır (`Staff`, zorunlu `Idempotency-Key`): `amount` (0'dan büyük, en çok 1.000.000, en çok 2 ondalık). |
 | `POST /api/accounts/{id}/withdraw` | Para çeker (zorunlu `Idempotency-Key`): `amount`. |
 | `POST /api/accounts/{id}/transfers` | Aynı para biriminde IBAN'a havale yapar (zorunlu `Idempotency-Key`): `toIban`, `amount`, isteğe bağlı `description` (en çok 140 karakter). |
-| `GET /api/accounts/{id}/transactions` | Hareketleri en yeniden eskiye listeler: `page` (1), `pageSize` (20, en çok 100). |
+| `GET /api/accounts/{id}/transactions` | Hareketleri en yeniden eskiye listeler: `page` (1), `pageSize` (20, en çok 100), isteğe bağlı `type` (`Deposit`/`Withdrawal`/`TransferOut`/`TransferIn`), `from`, `to`. |
+| `GET /api/accounts/{id}/transactions/export` | Hesap hareketlerini UTF-8 BOM'lu CSV ekstresi olarak indirir (aynı `type`, `from`, `to` filtrelerini destekler; en çok 10.000 satır). |
 
 `GET`, `HEAD` ve `OPTIONS` dışındaki tüm isteklerde CSRF koruması için `X-NovaBank-Csrf: 1` başlığı zorunludur.
 
@@ -102,6 +104,7 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `7236` | 401 | Oturum açmanız gerekiyor |
 | `7237` | 403 | Bu işlem için yetkiniz yok |
 | `7238` | 403 | CSRF doğrulaması başarısız |
+| `7239` | 400 | Mevcut şifre hatalı |
 | `7555` | 409 | Bakiye yetersiz |
 | `7556` | 409 | Hesap kapalı |
 | `7557` | 404 | Hesap bulunamadı |
@@ -125,7 +128,7 @@ await validator.ValidateAndThrowAsync(request, cancellationToken);
 
 Hesabın bakiyesi ve hareket kaydı tek veritabanı işleminde yazılır. Hesabı değiştiren her işlem `IUnitOfWork.BeginAsync` ile başlar ve hesabı `FindForUpdateAsync` ile kilitleyerek okur; aynı hesaba aynı anda gelen istekler sırayla çalışır. `account_transactions` satırları değiştirilemez ve silinemez (veritabanı tetikleyicisi).
 
-Tekrar isteği koruması `Idempotency-Key` başlığıyla sağlanır (yatırma, çekme ve havalede zorunludur). Aynı anahtar ve aynı gövdeyle gelen tekrar isteklerde işlem ikinci kez yapılmaz, kayıtlı cevap `Idempotent-Replayed: true` başlığıyla döner. Anahtarlar kullanıcı bazında ayrılır.
+Tekrar isteği koruması `Idempotency-Key` başlığıyla sağlanır (yatırma, çekme ve havalede zorunludur). Aynı anahtar ve aynı gövdeyle gelen tekrar isteklerde işlem ikinci kez yapılmaz, kayıtlı cevap `Idempotent-Replayed: true` başlığıyla döner. Anahtarlar kullanıcı bazında ayrılır. Süresi dolan kayıtlar `IdempotencyCleanupService` tarafından arka planda silinir (`Idempotency:RetentionHours` varsayılan 24 saat, `Idempotency:CleanupIntervalMinutes` varsayılan 60 dakika).
 
 ## Loglama
 
@@ -156,7 +159,7 @@ export ConnectionStrings__NovaBank='Host=...;Database=...;Username=...;Password=
 dotnet run --project src/NovaBank.Api --no-launch-profile
 ```
 
-Bağlantı ayarı yoksa veya boşsa uygulama başlamaz. Bu komut ortam davranışını kontrol eder; HTTPS, secret yönetimi, `AllowedHosts` ve yayınlama düzeni henüz kurulmamıştır.
+Bağlantı ayarı yoksa veya boşsa uygulama başlamaz. Reverse proxy arkasında güvenilen proxy IP/CIDR listesi `Networking:KnownProxies` ve `Networking:KnownNetworks` ile, oturum anahtarlarının kalıcı saklanacağı dizin `Auth:DataProtection:KeysDirectory` ile ayarlanabilir. HTTPS, secret yönetimi, `AllowedHosts` ve frontend yayınlama düzeni henüz kurulmamıştır.
 
 ## Model değiştirince
 

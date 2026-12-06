@@ -33,17 +33,31 @@ public sealed class TransactionService(
             cancellationToken);
 
     public async Task<PagedResult<TransactionDto>> ListAsync(
-        Guid accountId, PageRequest request, CancellationToken cancellationToken)
+        Guid accountId, ListTransactionsRequest request, CancellationToken cancellationToken)
+    {
+        var account = await accounts.FindAsync(accountId, cancellationToken) ?? throw AccountErrors.NotFound();
+        access.EnsureCanAccessAccount(account);
+
+        var filter = request.ToFilter();
+        var items = await transactions.ListAsync(
+            accountId, request.GetSkip(), request.PageSize, filter, cancellationToken);
+        var totalCount = await transactions.CountAsync(accountId, filter, cancellationToken);
+
+        return new PagedResult<TransactionDto>(
+            items.Select(TransactionDto.From).ToList(), request.Page, request.PageSize, totalCount);
+    }
+
+    public async Task<(string FileName, string Csv)> ExportCsvAsync(
+        Guid accountId, ListTransactionsRequest request, CancellationToken cancellationToken)
     {
         var account = await accounts.FindAsync(accountId, cancellationToken) ?? throw AccountErrors.NotFound();
         access.EnsureCanAccessAccount(account);
 
         var items = await transactions.ListAsync(
-            accountId, request.GetSkip(), request.PageSize, cancellationToken);
-        var totalCount = await transactions.CountAsync(accountId, cancellationToken);
+            accountId, 0, TransactionStatementCsv.MaxExportRows, request.ToFilter(), cancellationToken);
+        var dateStamp = timeProvider.GetUtcNow().ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
 
-        return new PagedResult<TransactionDto>(
-            items.Select(TransactionDto.From).ToList(), request.Page, request.PageSize, totalCount);
+        return ($"novabank-{account.Iban.Value}-{dateStamp}.csv", TransactionStatementCsv.Format(account, items));
     }
 
     private async Task<IdempotentResult<TransactionDto>> MoveAsync(

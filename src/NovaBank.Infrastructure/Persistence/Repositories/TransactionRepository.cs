@@ -10,15 +10,36 @@ public sealed class TransactionRepository(NovaBankDbContext context) : ITransact
     public void Add(AccountTransaction transaction) => context.AccountTransactions.Add(transaction);
 
     public async Task<IReadOnlyList<AccountTransaction>> ListAsync(
-        Guid accountId, int skip, int take, CancellationToken cancellationToken) =>
-        await context.AccountTransactions
+        Guid accountId, int skip, int take, TransactionFilter filter, CancellationToken cancellationToken) =>
+        await Filter(accountId, filter)
             .AsNoTracking()
-            .Where(x => x.AccountId == accountId)
             .OrderByDescending(x => EF.Property<long>(x, AccountTransactionConfiguration.SequenceProperty))
             .Skip(skip)
             .Take(take)
             .ToListAsync(cancellationToken);
 
-    public Task<int> CountAsync(Guid accountId, CancellationToken cancellationToken) =>
-        context.AccountTransactions.CountAsync(x => x.AccountId == accountId, cancellationToken);
+    public Task<int> CountAsync(Guid accountId, TransactionFilter filter, CancellationToken cancellationToken) =>
+        Filter(accountId, filter).CountAsync(cancellationToken);
+
+    private IQueryable<AccountTransaction> Filter(Guid accountId, TransactionFilter filter)
+    {
+        var query = context.AccountTransactions.Where(x => x.AccountId == accountId);
+
+        if (filter.Type is { } type)
+        {
+            query = query.Where(x => x.Type == type);
+        }
+
+        if (filter.From is { } from)
+        {
+            query = query.Where(x => x.CreatedAt >= from);
+        }
+
+        if (filter.To is { } to)
+        {
+            query = query.Where(x => x.CreatedAt <= to);
+        }
+
+        return query;
+    }
 }

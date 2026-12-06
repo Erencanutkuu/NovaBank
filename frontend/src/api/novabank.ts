@@ -4,8 +4,10 @@ import type { Account, Currency, Customer, Me, Paged, Transaction } from './type
 export const CUSTOMERS_PAGE_SIZE = 20
 export const TRANSACTIONS_PAGE_SIZE = 10
 
-export const listCustomers = (page: number, signal?: AbortSignal) =>
-  request<Paged<Customer>>(`/customers?page=${page}&pageSize=${CUSTOMERS_PAGE_SIZE}`, { signal })
+export const listCustomers = (page: number, signal?: AbortSignal, q?: string) => {
+  const query = q?.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''
+  return request<Paged<Customer>>(`/customers?page=${page}&pageSize=${CUSTOMERS_PAGE_SIZE}${query}`, { signal })
+}
 
 export const getCustomer = (id: string, signal?: AbortSignal) => request<Customer>(`/customers/${id}`, { signal })
 
@@ -32,11 +34,23 @@ export const transfer = (
   idempotencyKey: string,
 ) => request<Transaction>(`/accounts/${id}/transfers`, { method: 'POST', body, idempotencyKey })
 
-export const listTransactions = (accountId: string, page: number, signal?: AbortSignal) =>
-  request<Paged<Transaction>>(
-    `/accounts/${accountId}/transactions?page=${page}&pageSize=${TRANSACTIONS_PAGE_SIZE}`,
+export const listTransactions = (
+  accountId: string,
+  page: number,
+  signal?: AbortSignal,
+  type?: Transaction['type'] | '',
+) => {
+  const typeParam = type ? `&type=${encodeURIComponent(type)}` : ''
+  return request<Paged<Transaction>>(
+    `/accounts/${accountId}/transactions?page=${page}&pageSize=${TRANSACTIONS_PAGE_SIZE}${typeParam}`,
     { signal },
   )
+}
+
+export const transactionsExportUrl = (accountId: string, type?: Transaction['type'] | '') => {
+  const typeParam = type ? `?type=${encodeURIComponent(type)}` : ''
+  return `/api/accounts/${accountId}/transactions/export${typeParam}`
+}
 
 export const getMe = (signal?: AbortSignal) => request<Me>('/auth/me', { signal })
 
@@ -47,3 +61,6 @@ export const register = (body: { firstName: string; lastName: string; email: str
   request<Me>('/auth/register', { method: 'POST', body })
 
 export const logout = () => request<void>('/auth/logout', { method: 'POST' })
+
+export const changePassword = (body: { currentPassword: string; newPassword: string }) =>
+  request<Me>('/auth/change-password', { method: 'POST', body })

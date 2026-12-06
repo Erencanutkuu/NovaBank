@@ -12,7 +12,7 @@ namespace NovaBank.Api.Controllers;
 public sealed class CustomersController(
     CustomerService customers,
     IValidator<CreateCustomerRequest> createValidator,
-    IValidator<PageRequest> pageValidator) : ApiControllerBase
+    IValidator<ListCustomersRequest> listValidator) : ApiControllerBase
 {
     [HttpPost]
     [Authorize(Roles = AuthExtensions.StaffRole)]
@@ -33,9 +33,9 @@ public sealed class CustomersController(
     [Authorize(Roles = AuthExtensions.StaffRole)]
     [ProducesResponseType<ApiResponse<PagedResult<CustomerDto>>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> List([FromQuery] PageRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> List([FromQuery] ListCustomersRequest request, CancellationToken cancellationToken)
     {
-        await pageValidator.ValidateAndThrowAsync(request, cancellationToken);
+        await listValidator.ValidateAndThrowAsync(request, cancellationToken);
 
         return OkResponse(await customers.ListAsync(request, cancellationToken));
     }

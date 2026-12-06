@@ -9,7 +9,7 @@ public interface ITransactionRepository
 
     // En yeni hareket önce gelir.
     Task<IReadOnlyList<AccountTransaction>> ListAsync(
-        Guid accountId, int skip, int take, CancellationToken cancellationToken);
+        Guid accountId, int skip, int take, TransactionFilter filter, CancellationToken cancellationToken);
 
-    Task<int> CountAsync(Guid accountId, CancellationToken cancellationToken);
+    Task<int> CountAsync(Guid accountId, TransactionFilter filter, CancellationToken cancellationToken);
 }

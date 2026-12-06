@@ -43,6 +43,11 @@ public sealed class IdempotencyStore(NovaBankDbContext context) : IIdempotencySt
             cancellationToken);
     }
 
+    public Task<int> DeleteExpiredAsync(DateTimeOffset olderThan, CancellationToken cancellationToken) =>
+        context.IdempotencyRecords
+            .Where(x => x.CreatedAt < olderThan)
+            .ExecuteDeleteAsync(cancellationToken);
+
     private void EnsureTransaction()
     {
         if (context.Database.CurrentTransaction is null)

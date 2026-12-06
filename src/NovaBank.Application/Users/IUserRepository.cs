@@ -7,7 +7,13 @@ public interface IUserRepository
     // Satırı açık IUnitOfWork işlemi bitene kadar kilitler: eşzamanlı yanlış şifre denemeleri sayacı kaçırmaz.
     Task<User?> FindByEmailForUpdateAsync(string normalizedEmail, CancellationToken cancellationToken);
 
+    // Satırı açık IUnitOfWork işlemi bitene kadar kilitler (şifre değişimi ve oturum iptali için).
+    Task<User?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken);
+
     Task<User?> FindAsync(Guid id, CancellationToken cancellationToken);
+
+    // Oturum doğrulaması için yalnızca security_stamp sütununu okur.
+    Task<Guid?> FindSecurityStampAsync(Guid id, CancellationToken cancellationToken);
 
     // Hemen yazar. E-posta başka bir istekle aynı anda kaydedildiyse EmailAlreadyExists fırlatır.
     Task AddAsync(User user, CancellationToken cancellationToken);
