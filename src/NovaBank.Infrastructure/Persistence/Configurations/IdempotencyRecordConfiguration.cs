@@ -16,5 +16,7 @@ public sealed class IdempotencyRecordConfiguration : IEntityTypeConfiguration<Id
         builder.Property(x => x.RequestHash).HasColumnName("request_hash").HasMaxLength(64);
         builder.Property(x => x.ResponseJson).HasColumnName("response_json");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
+
+        builder.HasIndex(x => x.CreatedAt).HasDatabaseName("ix_idempotency_keys_created_at");
     }
 }

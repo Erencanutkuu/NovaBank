@@ -273,6 +273,9 @@ namespace NovaBank.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Key");
 
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_idempotency_keys_created_at");
+
                     b.ToTable("idempotency_keys", (string)null);
                 });
 

@@ -19,7 +19,7 @@ API, Application ve Infrastructure projelerine referans verir. PostgreSQL erişi
 
 **Migration**, C# modelindeki şema değişikliklerini veritabanına uygulayan sürümlü bir dosyadır. `Up` değişikliği uygular, `Down` geri alır. Migration oluşturmak dosya üretir; `database update` bu dosyaları veritabanında çalıştırır.
 
-İlk migration `InitialCreate`, `src/NovaBank.Infrastructure/Persistence/Migrations` altındadır. O sırada entity olmadığı için `Up` ve `Down` boştur. `AddCustomersAndAccounts` (`customers`, `accounts`), `AddAccountTransactions` (`account_transactions`), `AddAccountBalanceLimit` (bakiye üst sınırı), `AddTransfersAndIdempotency` (havale alanları ve `idempotency_keys`), `AddUsers` (`users` tablosu) ve `AddUserSecurityStamp` (`security_stamp` sütunu) sırayla eklenmiştir.
+İlk migration `InitialCreate`, `src/NovaBank.Infrastructure/Persistence/Migrations` altındadır. O sırada entity olmadığı için `Up` ve `Down` boştur. `AddCustomersAndAccounts` (`customers`, `accounts`), `AddAccountTransactions` (`account_transactions`), `AddAccountBalanceLimit` (bakiye üst sınırı), `AddTransfersAndIdempotency` (havale alanları ve `idempotency_keys`), `AddUsers` (`users` tablosu), `AddUserSecurityStamp` (`security_stamp` sütunu) ve `AddIdempotencyKeyCreatedAtIndex` (`created_at` indeksi) sırayla eklenmiştir.
 
 ## Yerel kurulum
 
@@ -127,7 +127,7 @@ await validator.ValidateAndThrowAsync(request, cancellationToken);
 
 Hesabın bakiyesi ve hareket kaydı tek veritabanı işleminde yazılır. Hesabı değiştiren her işlem `IUnitOfWork.BeginAsync` ile başlar ve hesabı `FindForUpdateAsync` ile kilitleyerek okur; aynı hesaba aynı anda gelen istekler sırayla çalışır. `account_transactions` satırları değiştirilemez ve silinemez (veritabanı tetikleyicisi).
 
-Tekrar isteği koruması `Idempotency-Key` başlığıyla sağlanır (yatırma, çekme ve havalede zorunludur). Aynı anahtar ve aynı gövdeyle gelen tekrar isteklerde işlem ikinci kez yapılmaz, kayıtlı cevap `Idempotent-Replayed: true` başlığıyla döner. Anahtarlar kullanıcı bazında ayrılır.
+Tekrar isteği koruması `Idempotency-Key` başlığıyla sağlanır (yatırma, çekme ve havalede zorunludur). Aynı anahtar ve aynı gövdeyle gelen tekrar isteklerde işlem ikinci kez yapılmaz, kayıtlı cevap `Idempotent-Replayed: true` başlığıyla döner. Anahtarlar kullanıcı bazında ayrılır. Süresi dolan kayıtlar `IdempotencyCleanupService` tarafından arka planda silinir (`Idempotency:RetentionHours` varsayılan 24 saat, `Idempotency:CleanupIntervalMinutes` varsayılan 60 dakika).
 
 ## Loglama
 
