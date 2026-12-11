@@ -33,4 +33,20 @@ public sealed class CustomerTests
             CultureInfo.CurrentCulture = previous;
         }
     }
+
+    [Fact]
+    public void Update_TrimsFieldsNormalizesEmailAndPreservesIdentity()
+    {
+        var now = new DateTimeOffset(2026, 11, 23, 10, 0, 0, TimeSpan.Zero);
+        var customer = Customer.Create("Eren", "Utku", "eren@example.com", now);
+        var originalId = customer.Id;
+
+        customer.Update("  Can  ", "  Demir  ", "  CAN.DEMIR@Example.COM  ");
+
+        Assert.Equal(originalId, customer.Id);
+        Assert.Equal("Can", customer.FirstName);
+        Assert.Equal("Demir", customer.LastName);
+        Assert.Equal("can.demir@example.com", customer.Email);
+        Assert.Equal(now, customer.CreatedAt);
+    }
 }

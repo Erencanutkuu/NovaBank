@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { getCustomer, listAccounts } from '../api/novabank.ts'
-import type { Account } from '../api/types.ts'
+import type { Account, Currency } from '../api/types.ts'
+import { useIsStaff } from '../auth/AuthProvider.tsx'
 import { AccountCard } from '../components/AccountCard.tsx'
 import { AccountDetail } from '../components/AccountDetail.tsx'
+import { EditCustomerDialog } from '../components/EditCustomerDialog.tsx'
 import { Empty, LoadError, SkeletonRows } from '../components/Feedback.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { OpenAccountDialog } from '../components/OpenAccountDialog.tsx'
 import { useToast } from '../components/Toast.tsx'
-import { formatDate, initials } from '../format.ts'
+import { formatDate, formatMoney, initials } from '../format.ts'
 import { useQuery } from '../hooks/useQuery.ts'
 import { useTitle } from '../hooks/useTitle.ts'
 import { NotFound } from './NotFound.tsx'
@@ -25,7 +27,9 @@ export function CustomerPage() {
 
 function CustomerView({ id }: { id: string }) {
   const showToast = useToast()
+  const staff = useIsStaff()
   const [opening, setOpening] = useState(false)
+  const [editing, setEditing] = useState(false)
   const customer = useQuery(`customer:${id}`, (signal) => getCustomer(id, signal))
   const accounts = useQuery(`accounts:${id}`, (signal) => listAccounts(id, signal))
 
@@ -62,10 +66,17 @@ function CustomerView({ id }: { id: string }) {
               <h1>{customer.error ? 'Müşteri açılamadı' : 'Yükleniyor…'}</h1>
             </div>
           )}
-          <button type="button" className="button button-accent" disabled={!accounts.data} onClick={() => setOpening(true)}>
-            <Icon name="plus" />
-            Hesap aç
-          </button>
+          <div className="detail-actions">
+            {staff && customer.data && (
+              <button type="button" className="button button-outline" onClick={() => setEditing(true)}>
+                Düzenle
+              </button>
+            )}
+            <button type="button" className="button button-accent" disabled={!accounts.data} onClick={() => setOpening(true)}>
+              <Icon name="plus" />
+              Hesap aç
+            </button>
+          </div>
         </div>
       </div>
 
@@ -97,16 +108,19 @@ function CustomerView({ id }: { id: string }) {
           </div>
         )}
         {accounts.data && accounts.data.length > 0 && (
-          <div className="card-list" role="group" aria-label="Hesaplar">
-            {accounts.data.map((account) => (
-              <AccountCard
-                key={account.id}
-                account={account}
-                selected={account.id === selected?.id}
-                onSelect={() => select(account.id)}
-              />
-            ))}
-          </div>
+          <>
+            {accounts.data.length > 1 && <SummaryStrip accounts={accounts.data} />}
+            <div className="card-list" role="group" aria-label="Hesaplar">
+              {accounts.data.map((account) => (
+                <AccountCard
+                  key={account.id}
+                  account={account}
+                  selected={account.id === selected?.id}
+                  onSelect={() => select(account.id)}
+                />
+              ))}
+            </div>
+          </>
         )}
         {selected && (
           <AccountDetail
@@ -133,6 +147,17 @@ function CustomerView({ id }: { id: string }) {
           }}
         />
       )}
+      {editing && customer.data && (
+        <EditCustomerDialog
+          customer={customer.data}
+          onClose={() => setEditing(false)}
+          onUpdated={() => {
+            setEditing(false)
+            showToast('Müşteri güncellendi.')
+            customer.reload()
+          }}
+        />
+      )}
     </main>
   )
 }
@@ -143,5 +168,34 @@ function pickAccount(accounts: Account[], id: string | null): Account | undefine
     accounts.find((account) => account.id === id) ??
     accounts.find((account) => account.status === 'Open') ??
     accounts[0]
+  )
+}
+
+const CURRENCY_ORDER: Currency[] = ['TRY', 'USD', 'EUR']
+
+function SummaryStrip({ accounts }: { accounts: Account[] }) {
+  const open = accounts.filter((account) => account.status === 'Open')
+  const totals = CURRENCY_ORDER.map((currency) => {
+    const matching = open.filter((account) => account.currency === currency)
+    return {
+      currency,
+      count: matching.length,
+      balance: matching.reduce((sum, account) => sum + account.balance, 0),
+    }
+  }).filter((item) => item.count > 0)
+
+  if (totals.length === 0) return null
+
+  return (
+    <div className="summary-strip" aria-label="Toplam bakiyeler">
+      {totals.map((item) => (
+        <div key={item.currency} className="summary-pill">
+          <span className="summary-label">
+            Toplam {item.currency} ({item.count})
+          </span>
+          <strong className="summary-value">{formatMoney(item.balance, item.currency)}</strong>
+        </div>
+      ))}
+    </div>
   )
 }

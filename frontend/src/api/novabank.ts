@@ -1,5 +1,5 @@
 import { request } from './client.ts'
-import type { Account, Currency, Customer, Me, Paged, Transaction } from './types.ts'
+import type { Account, Currency, Customer, CustomerSummary, Me, Paged, Transaction } from './types.ts'
 
 export const CUSTOMERS_PAGE_SIZE = 20
 export const TRANSACTIONS_PAGE_SIZE = 10
@@ -14,8 +14,14 @@ export const getCustomer = (id: string, signal?: AbortSignal) => request<Custome
 export const createCustomer = (body: { firstName: string; lastName: string; email: string }) =>
   request<Customer>('/customers', { method: 'POST', body })
 
+export const updateCustomer = (id: string, body: { firstName: string; lastName: string; email: string }) =>
+  request<Customer>(`/customers/${id}`, { method: 'PUT', body })
+
 export const listAccounts = (customerId: string, signal?: AbortSignal) =>
   request<Account[]>(`/customers/${customerId}/accounts`, { signal })
+
+export const getCustomerSummary = (customerId: string, signal?: AbortSignal) =>
+  request<CustomerSummary>(`/customers/${customerId}/summary`, { signal })
 
 export const openAccount = (customerId: string, currency: Currency) =>
   request<Account>(`/customers/${customerId}/accounts`, { method: 'POST', body: { currency } })

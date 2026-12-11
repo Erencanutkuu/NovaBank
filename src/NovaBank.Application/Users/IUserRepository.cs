@@ -10,6 +10,9 @@ public interface IUserRepository
     // Satırı açık IUnitOfWork işlemi bitene kadar kilitler (şifre değişimi ve oturum iptali için).
     Task<User?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken);
 
+    // Müşteriye bağlı kullanıcıyı açık IUnitOfWork işlemi bitene kadar kilitler.
+    Task<User?> FindByCustomerForUpdateAsync(Guid customerId, CancellationToken cancellationToken);
+
     Task<User?> FindAsync(Guid id, CancellationToken cancellationToken);
 
     // Oturum doğrulaması için yalnızca security_stamp sütununu okur.

@@ -27,7 +27,21 @@ public sealed class CustomerRepository(NovaBankDbContext context) : ICustomerRep
     }
 
     public Task<Customer?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        context.Customers.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        context.Customers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public async Task<Customer?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (context.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("FindForUpdateAsync için önce IUnitOfWork.BeginAsync çağrılmalıdır.");
+        }
+
+        var rows = await context.Customers
+            .FromSql($"SELECT * FROM customers WHERE id = {id} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+
+        return rows.SingleOrDefault();
+    }
 
     public async Task<IReadOnlyList<Customer>> ListAsync(
         int skip, int take, string? query, CancellationToken cancellationToken) =>

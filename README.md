@@ -76,8 +76,10 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `POST /api/customers` | Müşteri oluşturur (`Staff`): `firstName`, `lastName`, `email`. |
 | `GET /api/customers` | Müşterileri en yeniden eskiye listeler (`Staff`): `page`, `pageSize`, isteğe bağlı `q` (ad, soyad veya e-posta araması). |
 | `GET /api/customers/{id}` | Müşteriyi getirir (müşteri yalnızca kendini görebilir). |
+| `PUT /api/customers/{id}` | Müşteri bilgilerini günceller (`Staff`): `firstName`, `lastName`, `email` (bağlı kullanıcı varsa giriş e-postası da güncellenir). |
 | `POST /api/customers/{customerId}/accounts` | Hesap açar: `currency` = `TRY`, `USD` veya `EUR`. |
 | `GET /api/customers/{customerId}/accounts` | Müşterinin hesaplarını listeler. |
+| `GET /api/customers/{customerId}/summary` | Müşterinin açık/kapalı hesap sayısını ve para birimine göre toplam bakiyelerini döner. |
 | `GET /api/accounts/{id}` | Hesabı getirir. |
 | `POST /api/accounts/{id}/close` | Hesabı kapatır; bakiye 0 olmalıdır, geri açılamaz. |
 | `POST /api/accounts/{id}/deposit` | Para yatırır (`Staff`, zorunlu `Idempotency-Key`): `amount` (0'dan büyük, en çok 1.000.000, en çok 2 ondalık). |

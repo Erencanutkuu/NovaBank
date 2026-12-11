@@ -1,5 +1,9 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 using NovaBank.Application.Common;
+using NovaBank.Application.Customers;
+using NovaBank.Infrastructure.Persistence.Configurations;
 
 namespace NovaBank.Infrastructure.Persistence;
 
@@ -13,7 +17,19 @@ public sealed class UnitOfWork(NovaBankDbContext context) : IUnitOfWork
     {
         public async Task CommitAsync(CancellationToken cancellationToken)
         {
-            await context.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: CustomerConfiguration.EmailIndexName or UserConfiguration.EmailIndexName
+            })
+            {
+                throw CustomerErrors.EmailAlreadyExists();
+            }
+
             await transaction.CommitAsync(cancellationToken);
         }
 

@@ -10,6 +10,19 @@ export interface Customer {
   createdAt: string
 }
 
+export interface CurrencyBalance {
+  currency: Currency
+  accountCount: number
+  totalBalance: number
+}
+
+export interface CustomerSummary {
+  customerId: string
+  openAccountCount: number
+  closedAccountCount: number
+  totalsByCurrency: CurrencyBalance[]
+}
+
 export interface Account {
   id: string
   customerId: string

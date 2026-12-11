@@ -89,4 +89,6 @@ public sealed class User
     }
 
     public void RotateSecurityStamp() => SecurityStamp = Guid.NewGuid();
+
+    public void ChangeEmail(string email) => Email = Customer.NormalizeEmail(email);
 }

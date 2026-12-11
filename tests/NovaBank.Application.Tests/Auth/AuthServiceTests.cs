@@ -180,6 +180,9 @@ public sealed class AuthServiceTests
         public Task<User?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(Existing?.Id == id ? Existing : null);
 
+        public Task<User?> FindByCustomerForUpdateAsync(Guid customerId, CancellationToken cancellationToken) =>
+            Task.FromResult(Existing?.CustomerId == customerId ? Existing : null);
+
         public Task<User?> FindAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(Existing?.Id == id ? Existing : null);
 
@@ -203,6 +206,7 @@ public sealed class AuthServiceTests
     {
         public Task AddAsync(Customer customer, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<Customer?> FindAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult<Customer?>(null);
+        public Task<Customer?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult<Customer?>(null);
         public Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<IReadOnlyList<Customer>> ListAsync(int skip, int take, string? query, CancellationToken cancellationToken) =>

@@ -19,6 +19,13 @@ public sealed class Customer
         CreatedAt = now
     };
 
+    public void Update(string firstName, string lastName, string email)
+    {
+        FirstName = firstName.Trim();
+        LastName = lastName.Trim();
+        Email = NormalizeEmail(email);
+    }
+
     // Invariant: Türkçe kültürde "I" harfi "ı" olmasın.
     public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }

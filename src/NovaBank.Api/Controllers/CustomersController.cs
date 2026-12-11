@@ -12,6 +12,7 @@ namespace NovaBank.Api.Controllers;
 public sealed class CustomersController(
     CustomerService customers,
     IValidator<CreateCustomerRequest> createValidator,
+    IValidator<UpdateCustomerRequest> updateValidator,
     IValidator<ListCustomersRequest> listValidator) : ApiControllerBase
 {
     [HttpPost]
@@ -45,4 +46,18 @@ public sealed class CustomersController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken) =>
         OkResponse(await customers.GetAsync(id, cancellationToken));
+
+    [HttpPut("{id:guid}")]
+    [Authorize(Roles = AuthExtensions.StaffRole)]
+    [ProducesResponseType<ApiResponse<CustomerDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Update(
+        Guid id, UpdateCustomerRequest request, CancellationToken cancellationToken)
+    {
+        await updateValidator.ValidateAndThrowAsync(request, cancellationToken);
+
+        return OkResponse(await customers.UpdateAsync(id, request, cancellationToken), "Müşteri güncellendi.");
+    }
 }
