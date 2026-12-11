@@ -37,7 +37,9 @@ export function AccountCard({ account, selected, onSelect }: Props) {
       </svg>
       <span className="card-top">
         <span className="card-currency">{account.currency}</span>
-        <span className="card-status">{closed ? 'Kapalı' : 'Açık'}</span>
+        <span className="card-status">
+          {closed ? 'Kapalı' : account.status === 'Frozen' ? 'Dondurulmuş' : 'Açık'}
+        </span>
       </span>
       <span className="card-balance">{formatMoney(account.balance, account.currency)}</span>
       <span className="card-iban">{formatIban(account.iban)}</span>

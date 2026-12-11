@@ -82,6 +82,8 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `GET /api/customers/{customerId}/summary` | Müşterinin açık/kapalı hesap sayısını ve para birimine göre toplam bakiyelerini döner. |
 | `GET /api/accounts/{id}` | Hesabı getirir. |
 | `POST /api/accounts/{id}/close` | Hesabı kapatır; bakiye 0 olmalıdır, geri açılamaz. |
+| `POST /api/accounts/{id}/freeze` | Hesabı geçici olarak dondurur (para hareketleri ve limit değişimi engellenir). |
+| `POST /api/accounts/{id}/unfreeze` | Dondurulmuş hesabın kilidini açar (`Staff`). |
 | `PUT /api/accounts/{id}/daily-limit` | Hesabın günlük (UTC) para çekme + giden havale üst sınırını günceller (`dailyOutgoingLimit`, en çok 1.000.000). |
 | `POST /api/accounts/{id}/deposit` | Para yatırır (`Staff`, zorunlu `Idempotency-Key`): `amount` (0'dan büyük, en çok 1.000.000, en çok 2 ondalık). |
 | `POST /api/accounts/{id}/withdraw` | Para çeker (zorunlu `Idempotency-Key`): `amount`. |
@@ -118,6 +120,7 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `7562` | 409 | Hesapların para birimi farklı |
 | `7563` | 422 | `Idempotency-Key` farklı bir istekte kullanılmış |
 | `7564` | 409 | Günlük işlem limiti aşıldı |
+| `7565` | 409 | Hesap dondurulmuş |
 | `9000` | 500 | Beklenmeyen hata |
 
 IBAN'lar kurgusal `99999` banka koduyla üretilir; gerçek bir bankaya ait değildir.

@@ -42,9 +42,19 @@ public sealed class TransferService(
             throw AccountErrors.Closed();
         }
 
+        if (from.Status == AccountStatus.Frozen)
+        {
+            throw AccountErrors.Frozen();
+        }
+
         if (to.Status == AccountStatus.Closed)
         {
             throw TransferErrors.RecipientClosed();
+        }
+
+        if (to.Status == AccountStatus.Frozen)
+        {
+            throw TransferErrors.RecipientFrozen();
         }
 
         if (from.Currency != to.Currency)

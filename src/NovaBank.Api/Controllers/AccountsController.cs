@@ -1,5 +1,7 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NovaBank.Api.Auth;
 using NovaBank.Api.Contracts.Responses;
 using NovaBank.Application.Accounts;
 
@@ -49,6 +51,22 @@ public sealed class AccountsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Close(Guid id, CancellationToken cancellationToken) =>
         OkResponse(await accounts.CloseAsync(id, cancellationToken), "Hesap kapatıldı.");
+
+    [HttpPost("accounts/{id:guid}/freeze")]
+    [ProducesResponseType<ApiResponse<AccountDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Freeze(Guid id, CancellationToken cancellationToken) =>
+        OkResponse(await accounts.FreezeAsync(id, cancellationToken), "Hesap donduruldu.");
+
+    // Acil durumda müşteri kendi hesabını dondurabilir, ancak kilidi yalnızca personel açabilir.
+    [HttpPost("accounts/{id:guid}/unfreeze")]
+    [Authorize(Roles = AuthExtensions.StaffRole)]
+    [ProducesResponseType<ApiResponse<AccountDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Unfreeze(Guid id, CancellationToken cancellationToken) =>
+        OkResponse(await accounts.UnfreezeAsync(id, cancellationToken), "Hesap kilidi açıldı.");
 
     [HttpPut("accounts/{id:guid}/daily-limit")]
     [ProducesResponseType<ApiResponse<AccountDto>>(StatusCodes.Status200OK)]

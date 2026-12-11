@@ -28,6 +28,10 @@ export const openAccount = (customerId: string, currency: Currency) =>
 
 export const closeAccount = (id: string) => request<Account>(`/accounts/${id}/close`, { method: 'POST' })
 
+export const freezeAccount = (id: string) => request<Account>(`/accounts/${id}/freeze`, { method: 'POST' })
+
+export const unfreezeAccount = (id: string) => request<Account>(`/accounts/${id}/unfreeze`, { method: 'POST' })
+
 export const updateDailyLimit = (id: string, dailyOutgoingLimit: number) =>
   request<Account>(`/accounts/${id}/daily-limit`, { method: 'PUT', body: { dailyOutgoingLimit } })
 

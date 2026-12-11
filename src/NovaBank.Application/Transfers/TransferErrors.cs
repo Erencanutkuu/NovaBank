@@ -17,6 +17,9 @@ public static class TransferErrors
     public static BusinessException RecipientClosed() =>
         new(ErrorCodes.AccountClosed, "Alıcı hesap kapalı.");
 
+    public static BusinessException RecipientFrozen() =>
+        new(ErrorCodes.AccountFrozen, "Alıcı hesap dondurulmuş.");
+
     public static BusinessException RecipientMaxBalanceExceeded() =>
         new(ErrorCodes.MaxBalanceExceeded, "Alıcı hesap bakiyesi üst sınırı aşılır.");
 }

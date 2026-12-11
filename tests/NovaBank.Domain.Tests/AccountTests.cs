@@ -377,6 +377,43 @@ public sealed class AccountTests
         Assert.Throws<InvalidOperationException>(() => account.SetDailyOutgoingLimit(5_000m));
     }
 
+    [Fact]
+    public void FreezeAndUnfreeze_TransitionsBetweenOpenAndFrozen()
+    {
+        var account = AccountWithBalance(500m);
+
+        Assert.True(account.Freeze());
+        Assert.Equal(AccountStatus.Frozen, account.Status);
+        Assert.False(account.Freeze()); // Zaten dondurulmuş.
+
+        Assert.True(account.Unfreeze());
+        Assert.Equal(AccountStatus.Open, account.Status);
+        Assert.False(account.Unfreeze()); // Zaten açık.
+    }
+
+    [Fact]
+    public void FreezeOrUnfreeze_OnClosedAccount_Throws()
+    {
+        var account = Account.Open(Guid.NewGuid(), Currency.TRY, OpenedAt);
+        account.Close(OpenedAt);
+
+        Assert.Throws<InvalidOperationException>(() => account.Freeze());
+        Assert.Throws<InvalidOperationException>(() => account.Unfreeze());
+    }
+
+    [Fact]
+    public void FrozenAccount_RejectsMoneyMovesAndLimitChanges()
+    {
+        var from = AccountWithBalance(500m);
+        var to = AccountWithBalance(0m);
+        from.Freeze();
+
+        Assert.Throws<InvalidOperationException>(() => from.Deposit(10m, OpenedAt));
+        Assert.Throws<InvalidOperationException>(() => from.Withdraw(10m, OpenedAt));
+        Assert.Throws<InvalidOperationException>(() => from.TransferTo(to, 10m, null, OpenedAt));
+        Assert.Throws<InvalidOperationException>(() => from.SetDailyOutgoingLimit(1_000m));
+    }
+
     // Bakiyeyi sınıra getirmek için milyonlarca yatırım yapmak yerine doğrudan ayarlar.
     private static Account AccountWithBalance(decimal balance, Currency currency = Currency.TRY)
     {

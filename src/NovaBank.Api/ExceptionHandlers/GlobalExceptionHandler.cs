@@ -50,7 +50,8 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                 ErrorCodes.UserNotFound or ErrorCodes.CustomerNotFound or ErrorCodes.AccountNotFound
                     or ErrorCodes.RecipientNotFound => StatusCodes.Status404NotFound,  // => 404  olayı bu olay gerçeklesirse sagındakini seç demek
                 ErrorCodes.InsufficientBalance or ErrorCodes.AccountClosed or ErrorCodes.AccountHasBalance or ErrorCodes.EmailAlreadyExists
-                    or ErrorCodes.MaxBalanceExceeded or ErrorCodes.CurrencyMismatch or ErrorCodes.DailyLimitExceeded =>
+                    or ErrorCodes.MaxBalanceExceeded or ErrorCodes.CurrencyMismatch or ErrorCodes.DailyLimitExceeded
+                    or ErrorCodes.AccountFrozen =>
                     StatusCodes.Status409Conflict,
                 ErrorCodes.IdempotencyKeyReused => StatusCodes.Status422UnprocessableEntity,
                 ErrorCodes.InvalidCredentials or ErrorCodes.Unauthenticated => StatusCodes.Status401Unauthorized,

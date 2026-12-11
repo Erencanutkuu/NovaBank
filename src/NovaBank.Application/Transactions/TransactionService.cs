@@ -89,6 +89,11 @@ public sealed class TransactionService(
             throw AccountErrors.Closed();
         }
 
+        if (account.Status == AccountStatus.Frozen)
+        {
+            throw AccountErrors.Frozen();
+        }
+
         var now = timeProvider.GetUtcNowInMicroseconds();
         if (outgoingAmount is { } outgoing)
         {
