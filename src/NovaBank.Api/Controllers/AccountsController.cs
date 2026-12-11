@@ -30,6 +30,12 @@ public sealed class AccountsController(
     public async Task<IActionResult> List(Guid customerId, CancellationToken cancellationToken) =>
         OkResponse(await accounts.ListAsync(customerId, cancellationToken));
 
+    [HttpGet("customers/{customerId:guid}/summary")]
+    [ProducesResponseType<ApiResponse<CustomerSummaryDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Summary(Guid customerId, CancellationToken cancellationToken) =>
+        OkResponse(await accounts.GetSummaryAsync(customerId, cancellationToken));
+
     [HttpGet("accounts/{id:guid}")]
     [ProducesResponseType<ApiResponse<AccountDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

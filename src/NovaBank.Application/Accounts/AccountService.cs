@@ -36,6 +36,23 @@ public sealed class AccountService(
         return items.Select(AccountDto.From).ToList();
     }
 
+    public async Task<CustomerSummaryDto> GetSummaryAsync(Guid customerId, CancellationToken cancellationToken)
+    {
+        await EnsureCustomerExistsAsync(customerId, cancellationToken);
+
+        var items = await accounts.ListByCustomerAsync(customerId, cancellationToken);
+        var openAccounts = items.Where(x => x.Status == AccountStatus.Open).ToList();
+        var closedCount = items.Count - openAccounts.Count;
+
+        var totals = openAccounts
+            .GroupBy(x => x.Currency)
+            .OrderBy(g => g.Key)
+            .Select(g => new CurrencyBalanceDto(g.Key.ToString(), g.Count(), g.Sum(x => x.Balance)))
+            .ToList();
+
+        return new CustomerSummaryDto(customerId, openAccounts.Count, closedCount, totals);
+    }
+
     public async Task<AccountDto> CloseAsync(Guid id, CancellationToken cancellationToken)
     {
         await using var work = await unitOfWork.BeginAsync(cancellationToken);

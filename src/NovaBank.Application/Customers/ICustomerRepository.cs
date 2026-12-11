@@ -9,6 +9,9 @@ public interface ICustomerRepository
 
     Task<Customer?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    // Satırı açık IUnitOfWork işlemi bitene kadar kilitler.
+    Task<Customer?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken);
+
     // En yeni müşteri önce gelir; query verilmişse ad, soyad veya e-postada arar.
     Task<IReadOnlyList<Customer>> ListAsync(int skip, int take, string? query, CancellationToken cancellationToken);
 

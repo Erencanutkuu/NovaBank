@@ -22,7 +22,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PUT'
   body?: unknown
   signal?: AbortSignal
   // Para hareketlerinde zorunlu. Aynı anahtarla tekrar gönderilen istek sunucuda ikinci kez işlenmez.

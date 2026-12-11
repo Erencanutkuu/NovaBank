@@ -161,4 +161,14 @@ public sealed class UserTests
         Assert.NotEqual(originalStamp, user.SecurityStamp);
         Assert.NotEqual(Guid.Empty, user.SecurityStamp);
     }
+
+    [Fact]
+    public void ChangeEmail_NormalizesEmail()
+    {
+        var user = User.CreateCustomer(Guid.NewGuid(), "old@example.com", "hash", Now);
+
+        user.ChangeEmail("  NEW@Example.COM  ");
+
+        Assert.Equal("new@example.com", user.Email);
+    }
 }
