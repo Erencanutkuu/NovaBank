@@ -3,6 +3,7 @@ namespace NovaBank.Domain.Accounts;
 public sealed class Account
 {
     public const decimal MaxTransactionAmount = 1_000_000m;
+    public const decimal DefaultDailyOutgoingLimit = MaxTransactionAmount;
     public const int AmountScale = 2; // Kuruş: en çok 2 ondalık.
 
     // Veritabanı (numeric(18,2)) taşmasın ve ekrandaki sayılar kuruşu kaybetmesin diye üst sınır.
@@ -15,6 +16,7 @@ public sealed class Account
     public Iban Iban { get; private set; } = null!;
     public Currency Currency { get; private set; }
     public decimal Balance { get; private set; }
+    public decimal DailyOutgoingLimit { get; private set; } // Günlük (UTC) para çekme + giden havale üst sınırı.
     public AccountStatus Status { get; private set; }
     public DateTimeOffset OpenedAt { get; private set; }
     public DateTimeOffset? ClosedAt { get; private set; }
@@ -28,6 +30,7 @@ public sealed class Account
         Iban = Iban.Generate(),
         Currency = currency,
         Balance = 0m,
+        DailyOutgoingLimit = DefaultDailyOutgoingLimit,
         Status = AccountStatus.Open,
         OpenedAt = now
     };
@@ -52,6 +55,21 @@ public sealed class Account
 
     public static bool IsValidTransactionAmount(decimal amount) =>
         amount is > 0m and <= MaxTransactionAmount && decimal.Round(amount, AmountScale) == amount;
+
+    public void SetDailyOutgoingLimit(decimal limit)
+    {
+        if (Status == AccountStatus.Closed)
+        {
+            throw new InvalidOperationException("Kapalı hesabın günlük limiti değiştirilemez.");
+        }
+
+        if (!IsValidTransactionAmount(limit))
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit), limit, "Geçersiz günlük limit.");
+        }
+
+        DailyOutgoingLimit = limit;
+    }
 
     // Bakiye üst sınırı aşılacaksa hiçbir şeyi değiştirmeden null döner.
     public AccountTransaction? Deposit(decimal amount, DateTimeOffset now)

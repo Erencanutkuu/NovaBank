@@ -5,6 +5,7 @@ import { useIsStaff } from '../auth/AuthProvider.tsx'
 import { formatDate, formatIban, formatMoney } from '../format.ts'
 import { useQuery } from '../hooks/useQuery.ts'
 import { CloseAccountDialog } from './CloseAccountDialog.tsx'
+import { DailyLimitDialog } from './DailyLimitDialog.tsx'
 import { Empty, LoadError, SkeletonRows } from './Feedback.tsx'
 import { Icon } from './Icon.tsx'
 import { MoneyDialog } from './MoneyDialog.tsx'
@@ -27,7 +28,7 @@ const TYPE_FILTERS: { value: Transaction['type'] | ''; label: string }[] = [
 ]
 
 export function AccountDetail({ account, onChanged }: Props) {
-  const [dialog, setDialog] = useState<'deposit' | 'withdraw' | 'transfer' | 'close' | null>(null)
+  const [dialog, setDialog] = useState<'deposit' | 'withdraw' | 'transfer' | 'limit' | 'close' | null>(null)
   const [page, setPage] = useState(1)
   const [typeFilter, setTypeFilter] = useState<Transaction['type'] | ''>('')
   const showToast = useToast()
@@ -78,7 +79,8 @@ export function AccountDetail({ account, onChanged }: Props) {
           </p>
           <p className="detail-date">
             {formatDate(account.openedAt)} tarihinde açıldı
-            {account.closedAt && `, ${formatDate(account.closedAt)} tarihinde kapandı`}
+            {account.closedAt && `, ${formatDate(account.closedAt)} tarihinde kapandı`} · Günlük limit:{' '}
+            {formatMoney(account.dailyOutgoingLimit, account.currency)}
           </p>
         </div>
         <div className="detail-actions">
@@ -100,6 +102,9 @@ export function AccountDetail({ account, onChanged }: Props) {
           >
             <Icon name="transfer" />
             Havale
+          </button>
+          <button type="button" className="button button-outline" disabled={closed} onClick={() => setDialog('limit')}>
+            Günlük limit
           </button>
           <button type="button" className="button button-quiet" disabled={closed} onClick={() => setDialog('close')}>
             <Icon name="lock" />
@@ -175,6 +180,13 @@ export function AccountDetail({ account, onChanged }: Props) {
           onClose={() => setDialog(null)}
           onDone={() => finish('Havale yapıldı.')}
           onFailed={refresh}
+        />
+      )}
+      {dialog === 'limit' && (
+        <DailyLimitDialog
+          account={account}
+          onClose={() => setDialog(null)}
+          onUpdated={() => finish('Günlük limit güncellendi.')}
         />
       )}
       {dialog === 'close' && (

@@ -12,4 +12,7 @@ public interface ITransactionRepository
         Guid accountId, int skip, int take, TransactionFilter filter, CancellationToken cancellationToken);
 
     Task<int> CountAsync(Guid accountId, TransactionFilter filter, CancellationToken cancellationToken);
+
+    // Belirtilen UTC zamanından itibaren hesaptan çıkan (çekme + giden havale) toplam tutar.
+    Task<decimal> SumOutgoingSinceAsync(Guid accountId, DateTimeOffset sinceUtc, CancellationToken cancellationToken);
 }

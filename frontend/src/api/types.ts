@@ -29,6 +29,7 @@ export interface Account {
   iban: string
   currency: Currency
   balance: number
+  dailyOutgoingLimit: number
   status: 'Open' | 'Closed'
   openedAt: string
   closedAt: string | null

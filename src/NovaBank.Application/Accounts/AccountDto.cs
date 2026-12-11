@@ -8,6 +8,7 @@ public sealed record AccountDto(
     string Iban,
     string Currency,
     decimal Balance,
+    decimal DailyOutgoingLimit,
     string Status,
     DateTimeOffset OpenedAt,
     DateTimeOffset? ClosedAt)
@@ -18,6 +19,7 @@ public sealed record AccountDto(
         account.Iban.Value,
         account.Currency.ToString(),
         account.Balance,
+        account.DailyOutgoingLimit,
         account.Status.ToString(),
         account.OpenedAt,
         account.ClosedAt);

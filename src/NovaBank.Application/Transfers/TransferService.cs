@@ -52,7 +52,15 @@ public sealed class TransferService(
             throw TransferErrors.CurrencyMismatch();
         }
 
-        var result = from.TransferTo(to, request.Amount, description, timeProvider.GetUtcNowInMicroseconds());
+        var now = timeProvider.GetUtcNowInMicroseconds();
+        var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+        var spentToday = await transactions.SumOutgoingSinceAsync(fromAccountId, dayStart, cancellationToken);
+        if (spentToday + request.Amount > from.DailyOutgoingLimit)
+        {
+            throw AccountErrors.DailyLimitExceeded();
+        }
+
+        var result = from.TransferTo(to, request.Amount, description, now);
 
         switch (result.Status)
         {
