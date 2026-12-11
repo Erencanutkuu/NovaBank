@@ -14,6 +14,8 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
             table.HasCheckConstraint("ck_accounts_balance", "balance >= 0");
             // Account.MaxBalance ile aynı sınır: kod bir hata yapsa bile veritabanı bunu aşmaz.
             table.HasCheckConstraint("ck_accounts_balance_max", "balance <= 999999999999.99");
+            table.HasCheckConstraint("ck_accounts_daily_outgoing_limit",
+                "daily_outgoing_limit > 0 AND daily_outgoing_limit <= 1000000.00");
         });
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
@@ -22,6 +24,8 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
             .HasConversion(iban => iban.Value, value => Iban.Parse(value));
         builder.Property(x => x.Currency).HasColumnName("currency").HasMaxLength(3).HasConversion<string>();
         builder.Property(x => x.Balance).HasColumnName("balance").HasPrecision(18, 2);
+        builder.Property(x => x.DailyOutgoingLimit).HasColumnName("daily_outgoing_limit")
+            .HasPrecision(18, 2).HasDefaultValue(Account.DefaultDailyOutgoingLimit);
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).HasConversion<string>();
         builder.Property(x => x.OpenedAt).HasColumnName("opened_at");
         builder.Property(x => x.ClosedAt).HasColumnName("closed_at");

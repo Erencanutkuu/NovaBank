@@ -28,6 +28,9 @@ export const openAccount = (customerId: string, currency: Currency) =>
 
 export const closeAccount = (id: string) => request<Account>(`/accounts/${id}/close`, { method: 'POST' })
 
+export const updateDailyLimit = (id: string, dailyOutgoingLimit: number) =>
+  request<Account>(`/accounts/${id}/daily-limit`, { method: 'PUT', body: { dailyOutgoingLimit } })
+
 export const deposit = (id: string, amount: number, idempotencyKey: string) =>
   request<Transaction>(`/accounts/${id}/deposit`, { method: 'POST', body: { amount }, idempotencyKey })
 

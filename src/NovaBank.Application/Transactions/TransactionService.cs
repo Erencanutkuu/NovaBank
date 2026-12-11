@@ -18,6 +18,7 @@ public sealed class TransactionService(
             accountId,
             idempotencyKey,
             IdempotencyGuard.Hash("deposit", accountId, IdempotencyGuard.FormatAmount(request.Amount)),
+            outgoingAmount: null,
             (account, now) => account.Deposit(request.Amount, now),
             AccountErrors.MaxBalanceExceeded,
             cancellationToken);
@@ -28,6 +29,7 @@ public sealed class TransactionService(
             accountId,
             idempotencyKey,
             IdempotencyGuard.Hash("withdraw", accountId, IdempotencyGuard.FormatAmount(request.Amount)),
+            outgoingAmount: request.Amount,
             (account, now) => account.Withdraw(request.Amount, now),
             AccountErrors.InsufficientBalance,
             cancellationToken);
@@ -64,6 +66,7 @@ public sealed class TransactionService(
         Guid accountId,
         string idempotencyKey,
         string requestHash,
+        decimal? outgoingAmount,
         Func<Account, DateTimeOffset, AccountTransaction?> move,
         Func<Exception> rejected, // Hesap işlemi reddederse (null dönerse) fırlatılacak hata.
         CancellationToken cancellationToken)
@@ -86,7 +89,18 @@ public sealed class TransactionService(
             throw AccountErrors.Closed();
         }
 
-        var transaction = move(account, timeProvider.GetUtcNowInMicroseconds())
+        var now = timeProvider.GetUtcNowInMicroseconds();
+        if (outgoingAmount is { } outgoing)
+        {
+            var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+            var spentToday = await transactions.SumOutgoingSinceAsync(accountId, dayStart, cancellationToken);
+            if (spentToday + outgoing > account.DailyOutgoingLimit)
+            {
+                throw AccountErrors.DailyLimitExceeded();
+            }
+        }
+
+        var transaction = move(account, now)
             ?? throw rejected();
 
         // Bakiye, hareket ve idempotency cevabı birlikte yazılır.

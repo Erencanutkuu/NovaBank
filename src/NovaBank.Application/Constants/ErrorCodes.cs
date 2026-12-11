@@ -21,5 +21,6 @@ public static class ErrorCodes
     public const string SameAccountTransfer = "7561";
     public const string CurrencyMismatch = "7562";
     public const string IdempotencyKeyReused = "7563";
+    public const string DailyLimitExceeded = "7564";
     public const string UnexpectedError = "9000";
 }

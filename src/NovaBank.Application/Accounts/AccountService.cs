@@ -76,6 +76,25 @@ public sealed class AccountService(
         return AccountDto.From(account);
     }
 
+    public async Task<AccountDto> UpdateDailyLimitAsync(
+        Guid id, UpdateDailyLimitRequest request, CancellationToken cancellationToken)
+    {
+        await using var work = await unitOfWork.BeginAsync(cancellationToken);
+
+        var account = await accounts.FindForUpdateAsync(id, cancellationToken) ?? throw AccountErrors.NotFound();
+        access.EnsureCanAccessAccount(account);
+
+        if (account.Status == AccountStatus.Closed)
+        {
+            throw AccountErrors.Closed();
+        }
+
+        account.SetDailyOutgoingLimit(request.DailyOutgoingLimit);
+        await work.CommitAsync(cancellationToken);
+
+        return AccountDto.From(account);
+    }
+
     private async Task<Account> FindAsync(Guid id, CancellationToken cancellationToken)
     {
         var account = await accounts.FindAsync(id, cancellationToken) ?? throw AccountErrors.NotFound();

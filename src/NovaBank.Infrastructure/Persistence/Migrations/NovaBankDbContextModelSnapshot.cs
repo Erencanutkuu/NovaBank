@@ -47,6 +47,13 @@ namespace NovaBank.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("customer_id");
 
+                    b.Property<decimal>("DailyOutgoingLimit")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(1000000m)
+                        .HasColumnName("daily_outgoing_limit");
+
                     b.Property<string>("Iban")
                         .IsRequired()
                         .HasMaxLength(26)
@@ -83,6 +90,8 @@ namespace NovaBank.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_accounts_balance", "balance >= 0");
 
                             t.HasCheckConstraint("ck_accounts_balance_max", "balance <= 999999999999.99");
+
+                            t.HasCheckConstraint("ck_accounts_daily_outgoing_limit", "daily_outgoing_limit > 0 AND daily_outgoing_limit <= 1000000.00");
                         });
                 });
 

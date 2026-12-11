@@ -21,6 +21,14 @@ public sealed class TransactionRepository(NovaBankDbContext context) : ITransact
     public Task<int> CountAsync(Guid accountId, TransactionFilter filter, CancellationToken cancellationToken) =>
         Filter(accountId, filter).CountAsync(cancellationToken);
 
+    public async Task<decimal> SumOutgoingSinceAsync(
+        Guid accountId, DateTimeOffset sinceUtc, CancellationToken cancellationToken) =>
+        await context.AccountTransactions
+            .Where(x => x.AccountId == accountId
+                && x.CreatedAt >= sinceUtc
+                && (x.Type == AccountTransactionType.Withdrawal || x.Type == AccountTransactionType.TransferOut))
+            .SumAsync(x => (decimal?)x.Amount, cancellationToken) ?? 0m;
+
     private IQueryable<AccountTransaction> Filter(Guid accountId, TransactionFilter filter)
     {
         var query = context.AccountTransactions.Where(x => x.AccountId == accountId);

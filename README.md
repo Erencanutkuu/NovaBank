@@ -19,7 +19,7 @@ API, Application ve Infrastructure projelerine referans verir. PostgreSQL erişi
 
 **Migration**, C# modelindeki şema değişikliklerini veritabanına uygulayan sürümlü bir dosyadır. `Up` değişikliği uygular, `Down` geri alır. Migration oluşturmak dosya üretir; `database update` bu dosyaları veritabanında çalıştırır.
 
-İlk migration `InitialCreate`, `src/NovaBank.Infrastructure/Persistence/Migrations` altındadır. O sırada entity olmadığı için `Up` ve `Down` boştur. `AddCustomersAndAccounts` (`customers`, `accounts`), `AddAccountTransactions` (`account_transactions`), `AddAccountBalanceLimit` (bakiye üst sınırı), `AddTransfersAndIdempotency` (havale alanları ve `idempotency_keys`), `AddUsers` (`users` tablosu), `AddUserSecurityStamp` (`security_stamp` sütunu) ve `AddIdempotencyKeyCreatedAtIndex` (`created_at` indeksi) sırayla eklenmiştir.
+İlk migration `InitialCreate`, `src/NovaBank.Infrastructure/Persistence/Migrations` altındadır. O sırada entity olmadığı için `Up` ve `Down` boştur. `AddCustomersAndAccounts` (`customers`, `accounts`), `AddAccountTransactions` (`account_transactions`), `AddAccountBalanceLimit` (bakiye üst sınırı), `AddTransfersAndIdempotency` (havale alanları ve `idempotency_keys`), `AddUsers` (`users` tablosu), `AddUserSecurityStamp` (`security_stamp` sütunu), `AddIdempotencyKeyCreatedAtIndex` (`created_at` indeksi) ve `AddAccountDailyOutgoingLimit` (`daily_outgoing_limit` sütunu) sırayla eklenmiştir.
 
 ## Yerel kurulum
 
@@ -82,6 +82,7 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `GET /api/customers/{customerId}/summary` | Müşterinin açık/kapalı hesap sayısını ve para birimine göre toplam bakiyelerini döner. |
 | `GET /api/accounts/{id}` | Hesabı getirir. |
 | `POST /api/accounts/{id}/close` | Hesabı kapatır; bakiye 0 olmalıdır, geri açılamaz. |
+| `PUT /api/accounts/{id}/daily-limit` | Hesabın günlük (UTC) para çekme + giden havale üst sınırını günceller (`dailyOutgoingLimit`, en çok 1.000.000). |
 | `POST /api/accounts/{id}/deposit` | Para yatırır (`Staff`, zorunlu `Idempotency-Key`): `amount` (0'dan büyük, en çok 1.000.000, en çok 2 ondalık). |
 | `POST /api/accounts/{id}/withdraw` | Para çeker (zorunlu `Idempotency-Key`): `amount`. |
 | `POST /api/accounts/{id}/transfers` | Aynı para biriminde IBAN'a havale yapar (zorunlu `Idempotency-Key`): `toIban`, `amount`, isteğe bağlı `description` (en çok 140 karakter). |
@@ -116,6 +117,7 @@ Yerel geliştirmede (`Development`) hiç personel yoksa `appsettings.Development
 | `7561` | 400 | Aynı hesaba havale yapılamaz |
 | `7562` | 409 | Hesapların para birimi farklı |
 | `7563` | 422 | `Idempotency-Key` farklı bir istekte kullanılmış |
+| `7564` | 409 | Günlük işlem limiti aşıldı |
 | `9000` | 500 | Beklenmeyen hata |
 
 IBAN'lar kurgusal `99999` banka koduyla üretilir; gerçek bir bankaya ait değildir.

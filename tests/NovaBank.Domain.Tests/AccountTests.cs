@@ -337,6 +337,46 @@ public sealed class AccountTests
         Assert.Equal(100m, from.Balance);
     }
 
+    [Fact]
+    public void Open_SetsDefaultDailyOutgoingLimit()
+    {
+        var account = Account.Open(Guid.NewGuid(), Currency.TRY, OpenedAt);
+
+        Assert.Equal(Account.DefaultDailyOutgoingLimit, account.DailyOutgoingLimit);
+    }
+
+    [Fact]
+    public void SetDailyOutgoingLimit_UpdatesLimit()
+    {
+        var account = Account.Open(Guid.NewGuid(), Currency.TRY, OpenedAt);
+
+        account.SetDailyOutgoingLimit(25_000.50m);
+
+        Assert.Equal(25_000.50m, account.DailyOutgoingLimit);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-10")]
+    [InlineData("10.001")]
+    [InlineData("1000000.01")]
+    public void SetDailyOutgoingLimit_InvalidAmount_Throws(string raw)
+    {
+        var account = Account.Open(Guid.NewGuid(), Currency.TRY, OpenedAt);
+        var amount = decimal.Parse(raw, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => account.SetDailyOutgoingLimit(amount));
+    }
+
+    [Fact]
+    public void SetDailyOutgoingLimit_OnClosedAccount_Throws()
+    {
+        var account = Account.Open(Guid.NewGuid(), Currency.TRY, OpenedAt);
+        account.Close(OpenedAt);
+
+        Assert.Throws<InvalidOperationException>(() => account.SetDailyOutgoingLimit(5_000m));
+    }
+
     // Bakiyeyi sınıra getirmek için milyonlarca yatırım yapmak yerine doğrudan ayarlar.
     private static Account AccountWithBalance(decimal balance, Currency currency = Currency.TRY)
     {

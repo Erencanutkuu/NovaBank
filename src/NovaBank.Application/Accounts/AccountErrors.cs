@@ -17,4 +17,7 @@ public static class AccountErrors
 
     public static BusinessException MaxBalanceExceeded() =>
         new(ErrorCodes.MaxBalanceExceeded, "Hesap bakiyesi üst sınırı aşılır.");
+
+    public static BusinessException DailyLimitExceeded() =>
+        new(ErrorCodes.DailyLimitExceeded, "Günlük işlem limiti aşıldı.");
 }
