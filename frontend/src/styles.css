@@ -715,6 +715,11 @@ button:disabled {
   color: #455659;
 }
 
+.badge-frozen {
+  background: var(--yellow-soft);
+  color: #633c00;
+}
+
 .detail-balance {
   margin-top: 6px;
   font-size: clamp(2rem, 1.4rem + 2.6vw, 2.875rem);

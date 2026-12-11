@@ -30,7 +30,7 @@ export interface Account {
   currency: Currency
   balance: number
   dailyOutgoingLimit: number
-  status: 'Open' | 'Closed'
+  status: 'Open' | 'Frozen' | 'Closed'
   openedAt: string
   closedAt: string | null
 }

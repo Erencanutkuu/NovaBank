@@ -1,5 +1,11 @@
 import { useState } from 'react'
-import { listTransactions, TRANSACTIONS_PAGE_SIZE, transactionsExportUrl } from '../api/novabank.ts'
+import {
+  freezeAccount,
+  listTransactions,
+  TRANSACTIONS_PAGE_SIZE,
+  transactionsExportUrl,
+  unfreezeAccount,
+} from '../api/novabank.ts'
 import type { Account, Transaction } from '../api/types.ts'
 import { useIsStaff } from '../auth/AuthProvider.tsx'
 import { formatDate, formatIban, formatMoney } from '../format.ts'
@@ -29,6 +35,7 @@ const TYPE_FILTERS: { value: Transaction['type'] | ''; label: string }[] = [
 
 export function AccountDetail({ account, onChanged }: Props) {
   const [dialog, setDialog] = useState<'deposit' | 'withdraw' | 'transfer' | 'limit' | 'close' | null>(null)
+  const [statusBusy, setStatusBusy] = useState(false)
   const [page, setPage] = useState(1)
   const [typeFilter, setTypeFilter] = useState<Transaction['type'] | ''>('')
   const showToast = useToast()
@@ -37,7 +44,27 @@ export function AccountDetail({ account, onChanged }: Props) {
   )
 
   const closed = account.status === 'Closed'
-  const staff = useIsStaff() // Para yatırma yalnız personelde.
+  const frozen = account.status === 'Frozen'
+  const inactive = closed || frozen
+  const staff = useIsStaff() // Para yatırma ve kilit açma yalnız personelde.
+
+  async function toggleFreeze(freeze: boolean) {
+    setStatusBusy(true)
+    try {
+      if (freeze) {
+        await freezeAccount(account.id)
+        showToast('Hesap donduruldu.')
+      } else {
+        await unfreezeAccount(account.id)
+        showToast('Hesap kilidi açıldı.')
+      }
+      refresh()
+    } catch (failure: unknown) {
+      showToast(failure instanceof Error ? failure.message : 'İşlem yapılamadı.')
+    } finally {
+      setStatusBusy(false)
+    }
+  }
 
   function refresh() {
     setPage(1)
@@ -66,7 +93,9 @@ export function AccountDetail({ account, onChanged }: Props) {
         <div className="detail-summary">
           <h2>
             {account.currency} hesabı
-            <span className={`badge ${closed ? 'badge-closed' : 'badge-open'}`}>{closed ? 'Kapalı' : 'Açık'}</span>
+            <span className={`badge ${closed ? 'badge-closed' : frozen ? 'badge-frozen' : 'badge-open'}`}>
+              {closed ? 'Kapalı' : frozen ? 'Dondurulmuş' : 'Açık'}
+            </span>
           </h2>
           <p className="detail-balance" data-testid="balance">
             {formatMoney(account.balance, account.currency)}
@@ -85,27 +114,47 @@ export function AccountDetail({ account, onChanged }: Props) {
         </div>
         <div className="detail-actions">
           {staff && (
-            <button type="button" className="button button-primary" disabled={closed} onClick={() => setDialog('deposit')}>
+            <button type="button" className="button button-primary" disabled={inactive} onClick={() => setDialog('deposit')}>
               <Icon name="down" />
               Para yatır
             </button>
           )}
-          <button type="button" className="button button-outline" disabled={closed} onClick={() => setDialog('withdraw')}>
+          <button type="button" className="button button-outline" disabled={inactive} onClick={() => setDialog('withdraw')}>
             <Icon name="up" />
             Para çek
           </button>
           <button
             type="button"
             className="button button-outline"
-            disabled={closed || account.balance === 0}
+            disabled={inactive || account.balance === 0}
             onClick={() => setDialog('transfer')}
           >
             <Icon name="transfer" />
             Havale
           </button>
-          <button type="button" className="button button-outline" disabled={closed} onClick={() => setDialog('limit')}>
+          <button type="button" className="button button-outline" disabled={inactive} onClick={() => setDialog('limit')}>
             Günlük limit
           </button>
+          {!closed && !frozen && (
+            <button
+              type="button"
+              className="button button-outline"
+              disabled={statusBusy}
+              onClick={() => void toggleFreeze(true)}
+            >
+              Dondur
+            </button>
+          )}
+          {frozen && staff && (
+            <button
+              type="button"
+              className="button button-primary"
+              disabled={statusBusy}
+              onClick={() => void toggleFreeze(false)}
+            >
+              Kilidi aç
+            </button>
+          )}
           <button type="button" className="button button-quiet" disabled={closed} onClick={() => setDialog('close')}>
             <Icon name="lock" />
             Hesabı kapat

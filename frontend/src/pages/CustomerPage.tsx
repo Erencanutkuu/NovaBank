@@ -174,7 +174,7 @@ function pickAccount(accounts: Account[], id: string | null): Account | undefine
 const CURRENCY_ORDER: Currency[] = ['TRY', 'USD', 'EUR']
 
 function SummaryStrip({ accounts }: { accounts: Account[] }) {
-  const open = accounts.filter((account) => account.status === 'Open')
+  const open = accounts.filter((account) => account.status !== 'Closed')
   const totals = CURRENCY_ORDER.map((currency) => {
     const matching = open.filter((account) => account.currency === currency)
     return {

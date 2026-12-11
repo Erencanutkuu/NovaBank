@@ -41,16 +41,16 @@ public sealed class AccountService(
         await EnsureCustomerExistsAsync(customerId, cancellationToken);
 
         var items = await accounts.ListByCustomerAsync(customerId, cancellationToken);
-        var openAccounts = items.Where(x => x.Status == AccountStatus.Open).ToList();
-        var closedCount = items.Count - openAccounts.Count;
+        var activeAccounts = items.Where(x => x.Status != AccountStatus.Closed).ToList();
+        var closedCount = items.Count - activeAccounts.Count;
 
-        var totals = openAccounts
+        var totals = activeAccounts
             .GroupBy(x => x.Currency)
             .OrderBy(g => g.Key)
             .Select(g => new CurrencyBalanceDto(g.Key.ToString(), g.Count(), g.Sum(x => x.Balance)))
             .ToList();
 
-        return new CustomerSummaryDto(customerId, openAccounts.Count, closedCount, totals);
+        return new CustomerSummaryDto(customerId, activeAccounts.Count, closedCount, totals);
     }
 
     public async Task<AccountDto> CloseAsync(Guid id, CancellationToken cancellationToken)
@@ -89,7 +89,52 @@ public sealed class AccountService(
             throw AccountErrors.Closed();
         }
 
+        if (account.Status == AccountStatus.Frozen)
+        {
+            throw AccountErrors.Frozen();
+        }
+
         account.SetDailyOutgoingLimit(request.DailyOutgoingLimit);
+        await work.CommitAsync(cancellationToken);
+
+        return AccountDto.From(account);
+    }
+
+    public async Task<AccountDto> FreezeAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await using var work = await unitOfWork.BeginAsync(cancellationToken);
+
+        var account = await accounts.FindForUpdateAsync(id, cancellationToken) ?? throw AccountErrors.NotFound();
+        access.EnsureCanAccessAccount(account);
+
+        if (account.Status == AccountStatus.Closed)
+        {
+            throw AccountErrors.Closed();
+        }
+
+        if (!account.Freeze())
+        {
+            throw AccountErrors.Frozen();
+        }
+
+        await work.CommitAsync(cancellationToken);
+
+        return AccountDto.From(account);
+    }
+
+    public async Task<AccountDto> UnfreezeAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await using var work = await unitOfWork.BeginAsync(cancellationToken);
+
+        var account = await accounts.FindForUpdateAsync(id, cancellationToken) ?? throw AccountErrors.NotFound();
+        access.EnsureCanAccessAccount(account);
+
+        if (account.Status == AccountStatus.Closed)
+        {
+            throw AccountErrors.Closed();
+        }
+
+        account.Unfreeze();
         await work.CommitAsync(cancellationToken);
 
         return AccountDto.From(account);

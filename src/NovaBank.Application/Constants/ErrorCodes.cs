@@ -22,5 +22,6 @@ public static class ErrorCodes
     public const string CurrencyMismatch = "7562";
     public const string IdempotencyKeyReused = "7563";
     public const string DailyLimitExceeded = "7564";
+    public const string AccountFrozen = "7565";
     public const string UnexpectedError = "9000";
 }

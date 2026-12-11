@@ -53,14 +53,48 @@ public sealed class Account
         return true;
     }
 
+    // Hesap zaten dondurulmuşsa false döner; kapalı hesap dondurulamaz.
+    public bool Freeze()
+    {
+        if (Status == AccountStatus.Closed)
+        {
+            throw new InvalidOperationException("Kapalı hesap dondurulamaz.");
+        }
+
+        if (Status == AccountStatus.Frozen)
+        {
+            return false;
+        }
+
+        Status = AccountStatus.Frozen;
+        return true;
+    }
+
+    // Hesap zaten açıksa false döner; kapalı hesabın kilidi açılamaz.
+    public bool Unfreeze()
+    {
+        if (Status == AccountStatus.Closed)
+        {
+            throw new InvalidOperationException("Kapalı hesabın kilidi açılamaz.");
+        }
+
+        if (Status == AccountStatus.Open)
+        {
+            return false;
+        }
+
+        Status = AccountStatus.Open;
+        return true;
+    }
+
     public static bool IsValidTransactionAmount(decimal amount) =>
         amount is > 0m and <= MaxTransactionAmount && decimal.Round(amount, AmountScale) == amount;
 
     public void SetDailyOutgoingLimit(decimal limit)
     {
-        if (Status == AccountStatus.Closed)
+        if (Status != AccountStatus.Open)
         {
-            throw new InvalidOperationException("Kapalı hesabın günlük limiti değiştirilemez.");
+            throw new InvalidOperationException("Yalnızca açık hesabın günlük limiti değiştirilebilir.");
         }
 
         if (!IsValidTransactionAmount(limit))
@@ -156,9 +190,9 @@ public sealed class Account
     // Servis ve validator bunları önceden kontrol eder; buraya takılmak programlama hatasıdır.
     private void EnsureCanMove(decimal amount)
     {
-        if (Status == AccountStatus.Closed)
+        if (Status != AccountStatus.Open)
         {
-            throw new InvalidOperationException("Kapalı hesapta para hareketi yapılamaz.");
+            throw new InvalidOperationException("Yalnızca açık hesapta para hareketi yapılabilir.");
         }
 
         if (!IsValidTransactionAmount(amount))

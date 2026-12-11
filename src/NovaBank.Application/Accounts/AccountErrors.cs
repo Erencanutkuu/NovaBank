@@ -20,4 +20,7 @@ public static class AccountErrors
 
     public static BusinessException DailyLimitExceeded() =>
         new(ErrorCodes.DailyLimitExceeded, "Günlük işlem limiti aşıldı.");
+
+    public static BusinessException Frozen() =>
+        new(ErrorCodes.AccountFrozen, "Hesap dondurulmuş.");
 }
